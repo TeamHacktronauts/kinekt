@@ -105,19 +105,26 @@ class VectorMath {
   /// Computes the 3D interior angle (in degrees) at joint vertex [b] formed by
   /// points [a]-[b]-[c]. Uses the arccos dot-product formulation clamped to
   /// `[-1.0, 1.0]`. Degenerate (zero-length) vectors return `180.0`.
+  ///
+  /// Zero-allocation scalar implementation avoids temporary Point3D instances.
   static double calculateAngle(Point3D a, Point3D b, Point3D c) {
-    final v1 = a - b;
-    final v2 = c - b;
+    final v1x = a.x - b.x;
+    final v1y = a.y - b.y;
+    final v1z = a.z - b.z;
 
-    final mag1 = v1.magnitude;
-    final mag2 = v2.magnitude;
+    final v2x = c.x - b.x;
+    final v2y = c.y - b.y;
+    final v2z = c.z - b.z;
 
-    if (mag1 < 1e-9 || mag2 < 1e-9) {
+    final mag1Sq = v1x * v1x + v1y * v1y + v1z * v1z;
+    final mag2Sq = v2x * v2x + v2y * v2y + v2z * v2z;
+
+    if (mag1Sq < 1e-12 || mag2Sq < 1e-12) {
       return 180.0;
     }
 
-    final dot = v1.dot(v2);
-    final cosAngle = (dot / (mag1 * mag2)).clamp(-1.0, 1.0);
+    final dot = v1x * v2x + v1y * v2y + v1z * v2z;
+    final cosAngle = (dot / math.sqrt(mag1Sq * mag2Sq)).clamp(-1.0, 1.0);
     return math.acos(cosAngle) * 180.0 / math.pi;
   }
 
@@ -133,26 +140,37 @@ class VectorMath {
 
   /// Calculates knee inward drift (valgus deviation in degrees).
   /// Measures the angle between the hip-ankle vector and hip-knee vector in the
-  /// coronal (image) plane.
+  /// coronal (image) plane without temporary Point3D allocations.
   static double calculateKneeValgus(Point3D hip, Point3D knee, Point3D ankle) {
-    final legVector = ankle - hip;
-    final kneeVector = knee - hip;
+    final legX = ankle.x - hip.x;
+    final legY = ankle.y - hip.y;
+    final kneeX = knee.x - hip.x;
+    final kneeY = knee.y - hip.y;
 
-    final magLeg = legVector.magnitude2D;
-    final magKnee = kneeVector.magnitude2D;
+    final magLegSq = legX * legX + legY * legY;
+    final magKneeSq = kneeX * kneeX + kneeY * kneeY;
 
-    if (magLeg < 1e-9 || magKnee < 1e-9) return 0.0;
+    if (magLegSq < 1e-12 || magKneeSq < 1e-12) return 0.0;
 
-    final dot2d = legVector.x * kneeVector.x + legVector.y * kneeVector.y;
-    final cosVal = (dot2d / (magLeg * magKnee)).clamp(-1.0, 1.0);
+    final dot2d = legX * kneeX + legY * kneeY;
+    final cosVal = (dot2d / math.sqrt(magLegSq * magKneeSq)).clamp(-1.0, 1.0);
     return math.acos(cosVal) * 180.0 / math.pi;
   }
 
   /// Euclidean distance between two points in normalized 3D space.
-  static double distance(Point3D p1, Point3D p2) => (p1 - p2).magnitude;
+  static double distance(Point3D p1, Point3D p2) {
+    final dx = p1.x - p2.x;
+    final dy = p1.y - p2.y;
+    final dz = p1.z - p2.z;
+    return math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
 
   /// Euclidean distance between two points in the image plane (x/y only).
-  static double distance2D(Point3D p1, Point3D p2) => (p1 - p2).magnitude2D;
+  static double distance2D(Point3D p1, Point3D p2) {
+    final dx = p1.x - p2.x;
+    final dy = p1.y - p2.y;
+    return math.sqrt(dx * dx + dy * dy);
+  }
 
   /// Horizontal angle of arm from shoulder to wrist relative to a horizontal
   /// line. 0° means perfectly horizontal.

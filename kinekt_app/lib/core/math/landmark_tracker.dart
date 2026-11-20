@@ -72,6 +72,56 @@ class LandmarkTracker {
           defaultDt: defaultDt,
         );
 
+  /// Creates a tracker with biomechanically tuned parameters for a specific joint.
+  ///
+  ///  - **Torso / Pelvis (11, 12, 23, 24):** High mass, anchor baseline (`minCutoff = 0.03`, `beta = 5.0`).
+  ///  - **Face / Head (0..10):** Optical noise suppression (`minCutoff = 0.035`, `beta = 6.0`).
+  ///  - **Hinges (13, 14, 25, 26):** Elbows & knees, balanced for exercise flexion (`minCutoff = 0.05`, `beta = 10.0`).
+  ///  - **Distal Extremities (15..22, 27..32):** Wrists, hands, ankles, feet, high speed (`minCutoff = 0.06`, `beta = 15.0`).
+  factory LandmarkTracker.forJoint(int index, {double defaultDt = 1.0 / 30.0}) {
+    if (index >= 0 && index <= 10) {
+      return LandmarkTracker(
+        index: index,
+        minCutoff: 0.035,
+        beta: 6.0,
+        zMinCutoff: 0.02,
+        zBeta: 2.0,
+        maxJump: 0.20,
+        defaultDt: defaultDt,
+      );
+    } else if (index == 11 || index == 12 || index == 23 || index == 24) {
+      return LandmarkTracker(
+        index: index,
+        minCutoff: 0.03,
+        beta: 5.0,
+        zMinCutoff: 0.02,
+        zBeta: 1.5,
+        maxJump: 0.20,
+        defaultDt: defaultDt,
+      );
+    } else if (index == 13 || index == 14 || index == 25 || index == 26) {
+      return LandmarkTracker(
+        index: index,
+        minCutoff: 0.05,
+        beta: 10.0,
+        zMinCutoff: 0.025,
+        zBeta: 2.0,
+        maxJump: 0.25,
+        defaultDt: defaultDt,
+      );
+    } else {
+      return LandmarkTracker(
+        index: index,
+        minCutoff: 0.06,
+        beta: 15.0,
+        zMinCutoff: 0.03,
+        zBeta: 2.5,
+        maxJump: 0.35,
+        defaultDt: defaultDt,
+      );
+    }
+  }
+
   bool get isInitialized => _lastFiltered != null;
 
   Point3D? get lastFiltered => _lastFiltered;
