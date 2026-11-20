@@ -47,8 +47,8 @@ class OneEuroFilter1D {
   double _lastDerivative = 0.0;
 
   OneEuroFilter1D({
-    this.minCutoff = 1.2,
-    this.beta = 0.5,
+    this.minCutoff = 0.05,
+    this.beta = 10.0,
     this.dCutoff = 1.0,
     this.defaultDt = 1.0 / 30.0,
   });
@@ -60,11 +60,16 @@ class OneEuroFilter1D {
 
   /// Filters [x] sampled at [timestamp] (seconds).
   ///
-  /// Non-finite samples are ignored (the last filtered value is returned).
-  /// Out-of-order or duplicate timestamps fall back to [defaultDt]; a gap
-  /// larger than 0.5 s re-initialises the filter so a stale state can never
-  /// drag the estimate.
-  double filter(double x, double timestamp) {
+  /// [objectScale]: Scale factor (e.g. torso length in normalized units).
+  ///   Normalizing velocity by scale makes jitter reduction distance-invariant.
+  /// [confidence]: Landmark in-frame likelihood in [0, 1]. Attenuates innovation
+  ///   when confidence drops, preventing noisy occlusions from corrupting state.
+  double filter(
+    double x,
+    double timestamp, {
+    double objectScale = 1.0,
+    double confidence = 1.0,
+  }) {
     if (!x.isFinite) {
       return _xFilter.isInitialized ? _xFilter.last : 0.0;
     }
@@ -95,9 +100,21 @@ class OneEuroFilter1D {
     final alphaD = _alpha(dt, dCutoff);
     _lastDerivative = alphaD * dx + (1.0 - alphaD) * _lastDerivative;
 
+    // Distance-invariant speed scaled by object scale (e.g. torso length)
+    final safeScale = math.max(objectScale, 0.05);
+    final normalizedSpeed = _lastDerivative.abs() / safeScale;
+
     // Adaptive cutoff based on smoothed speed.
-    final cutoff = minCutoff + beta * _lastDerivative.abs();
-    final smoothed = _xFilter.filter(x, _alpha(dt, cutoff));
+    final cutoff = minCutoff + beta * normalizedSpeed;
+    var alpha = _alpha(dt, cutoff);
+
+    // Confidence-weighted innovation: reduce filter responsiveness if sample is noisy
+    if (confidence < 1.0) {
+      final confFactor = math.max(confidence * confidence, 0.05);
+      alpha *= confFactor;
+    }
+
+    final smoothed = _xFilter.filter(x, alpha);
     _lastRaw = x;
     return smoothed;
   }
@@ -127,11 +144,11 @@ class OneEuroFilter3D {
   final OneEuroFilter1D _filterZ;
 
   OneEuroFilter3D({
-    double minCutoff = 1.2,
-    double beta = 0.5,
+    double minCutoff = 0.05,
+    double beta = 10.0,
     double dCutoff = 1.0,
-    double zMinCutoff = 0.8,
-    double zBeta = 0.2,
+    double zMinCutoff = 0.02,
+    double zBeta = 2.0,
     double defaultDt = 1.0 / 30.0,
   })  : _filterX = OneEuroFilter1D(
           minCutoff: minCutoff,
@@ -152,10 +169,30 @@ class OneEuroFilter3D {
           defaultDt: defaultDt,
         );
 
-  Point3D filter(Point3D point, double timestamp) {
-    final x = _filterX.filter(point.x, timestamp);
-    final y = _filterY.filter(point.y, timestamp);
-    final z = _filterZ.filter(point.z, timestamp);
+  Point3D filter(
+    Point3D point,
+    double timestamp, {
+    double objectScale = 1.0,
+  }) {
+    final conf = point.likelihood.clamp(0.0, 1.0);
+    final x = _filterX.filter(
+      point.x,
+      timestamp,
+      objectScale: objectScale,
+      confidence: conf,
+    );
+    final y = _filterY.filter(
+      point.y,
+      timestamp,
+      objectScale: objectScale,
+      confidence: conf,
+    );
+    final z = _filterZ.filter(
+      point.z,
+      timestamp,
+      objectScale: objectScale,
+      confidence: conf,
+    );
     return Point3D(x, y, z, point.likelihood, point.visible);
   }
 
