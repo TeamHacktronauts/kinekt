@@ -52,14 +52,14 @@ class LandmarkTracker {
 
   LandmarkTracker({
     required this.index,
-    double minCutoff = 1.2,
-    double beta = 0.5,
+    double minCutoff = 0.05,
+    double beta = 10.0,
     double dCutoff = 1.0,
-    double zMinCutoff = 0.8,
-    double zBeta = 0.2,
+    double zMinCutoff = 0.02,
+    double zBeta = 2.0,
     this.visibilityEnter = 0.55,
     this.visibilityExit = 0.35,
-    this.maxJump = 0.30,
+    this.maxJump = 0.25,
     this.maxCoastFrames = 12,
     this.reacquireFrames = 3,
     this.defaultDt = 1.0 / 30.0,
@@ -84,7 +84,7 @@ class LandmarkTracker {
   ///
   /// The returned point always has `visible` and `likelihood` set so callers
   /// can distinguish measured samples from predictions.
-  Point3D update(Point3D raw, double timestamp) {
+  Point3D update(Point3D raw, double timestamp, {double objectScale = 1.0}) {
     if (!raw.isFinite) {
       return _currentEstimate(predicted: true);
     }
@@ -94,7 +94,7 @@ class LandmarkTracker {
     // Recover confidence quickly after an occlusion but still smooth spurious
     // downward spikes.
     final double likelihoodAlpha =
-        likelihood > _smoothedLikelihood ? 0.6 : 0.35;
+        likelihood > _smoothedLikelihood ? 0.6 : 0.30;
     _smoothedLikelihood =
         _lerpDouble(_smoothedLikelihood, likelihood, likelihoodAlpha);
 
@@ -113,19 +113,23 @@ class LandmarkTracker {
       return _coast(dt, LandmarkCoastReason.outOfFrame);
     }
 
-    // Innovation gating against the predicted position.
+    final safeScale = math.max(objectScale, 0.1);
+
+    // Innovation gating against the predicted position with object scale.
     final predicted = _predict(dt);
     if (predicted != null) {
       final jump = VectorMath.distance2D(predicted, raw);
-      final threshold =
-          math.max(maxJump, _velocity.magnitude2D * dt * 1.5 + 0.04);
+      final threshold = math.max(
+        maxJump * safeScale,
+        _velocity.magnitude2D * dt * 1.5 + 0.04 * safeScale,
+      );
       if (jump > threshold) {
         _outlierFrames++;
         _recentRaw.add(raw);
         if (_recentRaw.length > reacquireFrames) {
           _recentRaw.removeAt(0);
         }
-        if (_outlierFrames >= reacquireFrames && _rawIsStable()) {
+        if (_outlierFrames >= reacquireFrames && _rawIsStable(safeScale)) {
           // The raw signal has been stable at a new location for long enough:
           // this is a genuine re-acquisition, not an occlusion glitch.
           _initialize(raw);
@@ -138,7 +142,7 @@ class LandmarkTracker {
     _outlierFrames = 0;
     _recentRaw.clear();
 
-    final filtered = _filter.filter(raw, timestamp);
+    final filtered = _filter.filter(raw, timestamp, objectScale: objectScale);
     final last = _lastFiltered;
     if (last != null) {
       final instantVelocity = (filtered - last) / dt;
@@ -259,11 +263,14 @@ class LandmarkTracker {
   bool _withinExtendedFrame(Point3D p) =>
       p.x > -0.6 && p.x < 1.6 && p.y > -0.6 && p.y < 1.6;
 
-  bool _rawIsStable() {
+  bool _rawIsStable([double safeScale = 1.0]) {
     if (_recentRaw.length < reacquireFrames) return false;
-    for (final a in _recentRaw) {
-      for (final b in _recentRaw) {
-        if (VectorMath.distance2D(a, b) > 0.04) return false;
+    final maxDist = 0.04 * safeScale;
+    for (int i = 0; i < _recentRaw.length; i++) {
+      for (int j = i + 1; j < _recentRaw.length; j++) {
+        if (VectorMath.distance2D(_recentRaw[i], _recentRaw[j]) > maxDist) {
+          return false;
+        }
       }
     }
     return true;

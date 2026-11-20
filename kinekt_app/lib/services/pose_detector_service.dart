@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Size;
 
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
@@ -371,14 +372,40 @@ class PoseDetectorService {
   double _rawContainment(Map<int, Point3D> raw) =>
       _computeBox(raw, minLikelihood: 0.0).containmentInUnitFrame();
 
+  /// Computes object scale (torso length) to drive distance-invariant filtering.
+  double _computeTorsoScale(Map<int, Point3D> raw) {
+    final ls = raw[11]; // Left shoulder
+    final rs = raw[12]; // Right shoulder
+    final lh = raw[23]; // Left hip
+    final rh = raw[24]; // Right hip
+
+    if (ls != null && rs != null && lh != null && rh != null) {
+      final midShoulderX = (ls.x + rs.x) * 0.5;
+      final midShoulderY = (ls.y + rs.y) * 0.5;
+      final midHipX = (lh.x + rh.x) * 0.5;
+      final midHipY = (lh.y + rh.y) * 0.5;
+
+      final dx = midShoulderX - midHipX;
+      final dy = midShoulderY - midHipY;
+      final dist = math.sqrt(dx * dx + dy * dy);
+      if (dist > 0.05 && dist < 1.5) return dist;
+    }
+    return 0.35; // Standard normalized torso fallback
+  }
+
   Map<int, Point3D> _updateTrackers(Map<int, Point3D> raw, double ts) {
+    final double objectScale = _computeTorsoScale(raw);
     final tracked = <int, Point3D>{};
     for (final entry in raw.entries) {
       final tracker = _trackers.putIfAbsent(
         entry.key,
         () => LandmarkTracker(index: entry.key),
       );
-      tracked[entry.key] = tracker.update(entry.value, ts);
+      tracked[entry.key] = tracker.update(
+        entry.value,
+        ts,
+        objectScale: objectScale,
+      );
     }
 
     // Landmarks missing from this pose (occluded / not returned) are coasted.
@@ -401,20 +428,25 @@ class PoseDetectorService {
   }
 
   bool _coreIsAdequate(Map<int, Point3D> landmarks) {
-    final torsoVisible =
-        _torsoIndices.every((i) => landmarks[i]?.visible ?? false);
-    if (!torsoVisible) return false;
-
-    final core = <Point3D>[];
-    for (final idx in _coreIndices) {
-      final p = landmarks[idx];
-      if (p != null) core.add(p);
+    for (int i = 0; i < _torsoIndices.length; i++) {
+      if (!(landmarks[_torsoIndices[i]]?.visible ?? false)) {
+        return false;
+      }
     }
-    if (core.length < _minCoreVisible) return false;
 
-    final average =
-        core.map((p) => p.likelihood).reduce((a, b) => a + b) / core.length;
-    return average >= _minCoreLikelihood;
+    var visibleCoreCount = 0;
+    var likelihoodSum = 0.0;
+
+    for (int i = 0; i < _coreIndices.length; i++) {
+      final p = landmarks[_coreIndices[i]];
+      if (p != null) {
+        visibleCoreCount++;
+        likelihoodSum += p.likelihood;
+      }
+    }
+
+    if (visibleCoreCount < _minCoreVisible) return false;
+    return (likelihoodSum / visibleCoreCount) >= _minCoreLikelihood;
   }
 
   String _framingMessage(
@@ -429,18 +461,24 @@ class PoseDetectorService {
       return 'Subject lock tracking...';
     }
 
-    final torsoVisible =
-        _torsoIndices.every((i) => landmarks[i]?.visible ?? false);
-    if (!torsoVisible) return 'Step back into camera view';
-
-    final core = <Point3D>[];
-    for (final idx in _coreIndices) {
-      final p = landmarks[idx];
-      if (p != null) core.add(p);
+    for (int i = 0; i < _torsoIndices.length; i++) {
+      if (!(landmarks[_torsoIndices[i]]?.visible ?? false)) {
+        return 'Step back into camera view';
+      }
     }
-    final coreAverage = core.isEmpty
-        ? 0.0
-        : core.map((p) => p.likelihood).reduce((a, b) => a + b) / core.length;
+
+    var visibleCoreCount = 0;
+    var likelihoodSum = 0.0;
+
+    for (int i = 0; i < _coreIndices.length; i++) {
+      final p = landmarks[_coreIndices[i]];
+      if (p != null) {
+        visibleCoreCount++;
+        likelihoodSum += p.likelihood;
+      }
+    }
+
+    final coreAverage = visibleCoreCount == 0 ? 0.0 : likelihoodSum / visibleCoreCount;
     if (coreAverage < _minCoreLikelihood) {
       return 'Step into clearer lighting';
     }
