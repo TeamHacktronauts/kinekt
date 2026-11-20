@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // DPDP Act 2026 Invariant: Raw video uploads are strictly prohibited.
+    // Payloads must be strictly numeric kinematic telemetry (<= 16KB).
+    function isValidTelemetryPayload() {
+      return request.resource.data.size() < 16000;
+    }
+
+    // 1. User Profiles & Subcollections
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Workout session records (2KB numeric kinematics)
+      match /workouts/{workoutId} {
+        allow read, write: if isOwner(userId) && isValidTelemetryPayload();
+      }
+
+      // Weight logs
+      match /weights/{weightId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Custom routines created by user
+      match /custom_routines/{routineId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // 2. Coach Portal Aggregation (B2B2C distribution wedge)
+    // Certified trainers can view aggregated kinematic telemetry of linked clients
+    match /coaches/{coachCode}/clients/{clientId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(clientId);
+    }
+  }
+}

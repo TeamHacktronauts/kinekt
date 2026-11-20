@@ -20,7 +20,9 @@ import 'package:kinekt_app/widgets/exercise_anatomy_modal.dart';
 void main() {
   setUp(() {
     final binding = TestWidgetsFlutterBinding.ensureInitialized();
-    binding.platformDispatcher.views.first.physicalSize = const Size(1080, 2400);
+    // Tall logical viewport (540 x 10000) so lazily-built ListView children
+    // below the fold are realised during copy assertions.
+    binding.platformDispatcher.views.first.physicalSize = const Size(1080, 20000);
     binding.platformDispatcher.views.first.devicePixelRatio = 2.0;
   });
 
@@ -42,23 +44,26 @@ void main() {
 
     // Verify Header
     expect(find.text('HOME WORKOUT'), findsOneWidget);
-    expect(find.text('PRO\u2191'), findsOneWidget);
-    expect(find.text('Search workouts, plans...'), findsOneWidget);
+    expect(find.text('PRO'), findsOneWidget);
+    expect(find.text('Search 50 workouts, plans, poses...'), findsOneWidget);
 
     // Verify Weekly Goal
     expect(find.text('Weekly Goal'), findsOneWidget);
-    expect(find.text('The best time to start building your new self is always NOW!'), findsOneWidget);
+    expect(
+      find.textContaining('The best time to start building your new self is always'),
+      findsOneWidget,
+    );
 
     // Verify Challenge
-    expect(find.text('Challenge'), findsOneWidget);
+    expect(find.textContaining('CHALLENGE'), findsOneWidget);
     expect(find.text('28 DAYS'), findsWidgets);
     expect(find.text('START DAY 1'), findsWidgets);
 
     // Verify Body Focus with real routine data
     expect(find.text('Body Focus'), findsOneWidget);
     expect(find.text('Abs'), findsOneWidget);
-    expect(find.text('ABS BEGINNER'), findsOneWidget);
-    expect(find.text('ABS INTERMEDIATE'), findsOneWidget);
+    expect(find.text('Abs Beginner'), findsOneWidget);
+    expect(find.text('Abs Intermediate'), findsOneWidget);
   });
 
   testWidgets('DiscoverTab renders Only 4 Moves for Abs, Picks for you, and Exercise Library with 50 moves',
@@ -78,7 +83,7 @@ void main() {
     expect(find.text('Aerobics (25)'), findsOneWidget);
     expect(find.text('Yoga & Zen (25)'), findsOneWidget);
     expect(find.text('Exercise Library'), findsOneWidget);
-    expect(find.text('Customize your routine'), findsOneWidget);
+    expect(find.text('Build Custom Workout'), findsOneWidget);
   });
 
   testWidgets('ExerciseDetailScreen renders exact Bodyweight Squat technique, BlazePose vision, and muscle heatmap',
@@ -125,7 +130,7 @@ void main() {
     expect(find.text('Neutral Spine'), findsOneWidget);
     expect(find.text('Knees Track Toes'), findsOneWidget);
     expect(find.text('Midfoot Balance'), findsOneWidget);
-    expect(find.text('Proud Open Chest'), findsOneWidget);
+    expect(find.text('Chest Proud'), findsOneWidget);
 
     // Verify Common Mistakes
     expect(find.text('COMMON MISTAKES'), findsOneWidget);
@@ -135,7 +140,7 @@ void main() {
 
     // Verify Safety Notice & Floating CTA
     expect(find.text('Safety & Contraindications'), findsOneWidget);
-    expect(find.text('START AI BODYWEIGHT SQUAT SESSION'), findsOneWidget);
+    expect(find.text('START AI SQUAT SESSION'), findsOneWidget);
   });
 
   testWidgets('ReportTab renders 3 stats, history week strip, weight chart, and milestone (no ads)',
@@ -149,14 +154,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('REPORT'), findsOneWidget);
-    expect(find.text('Workout'), findsOneWidget);
+    expect(find.text('Workouts'), findsOneWidget);
     expect(find.text('Kcal'), findsOneWidget);
-    expect(find.text('Minute'), findsOneWidget);
+    expect(find.text('Minutes'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Day Streak'), findsOneWidget);
     expect(find.text('Weight'), findsOneWidget);
     expect(find.text('Log'), findsOneWidget);
-    expect(find.text('No Workouts Logged Yet'), findsOneWidget);
+    expect(find.text('Consistency pays off!'), findsOneWidget);
   });
 
   testWidgets('SettingsTab renders Backup & Restore, GO PREMIUM, and settings options (no ads)',
@@ -169,13 +174,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('PREFERENCES'), findsOneWidget);
     expect(find.text('Backup & Restore'), findsOneWidget);
     expect(find.text('GO PREMIUM'), findsOneWidget);
     expect(find.text('Workout Settings'), findsOneWidget);
-    expect(find.text('General Settings'), findsOneWidget);
     expect(find.text('Sync to Health Connect'), findsOneWidget);
-    expect(find.text('Version 1.8.2B'), findsOneWidget);
+    expect(find.text('Version 2.4.0 (Build 182) • BlazePose Core v3.2'), findsOneWidget);
   });
 
   testWidgets('CustomWorkoutScreen renders coach avatar and Create button',
@@ -193,7 +198,7 @@ void main() {
     expect(find.text('Create'), findsOneWidget);
   });
 
-  testWidgets('AddExercisesScreen renders all 50 exercises with real targets and categories',
+  testWidgets('AddExercisesScreen renders the Morning Core & Burn custom builder',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -203,10 +208,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Morning Core & Burn'), findsOneWidget);
+    expect(find.text('Custom Builder Mode'), findsOneWidget);
+    expect(find.text('Save Plan'), findsOneWidget);
+    expect(find.text('Routine Flow'), findsOneWidget);
     expect(find.text('Add Exercises'), findsOneWidget);
-    expect(find.text('All (50)'), findsOneWidget);
-    expect(find.text('JUMPING JACKS'), findsOneWidget);
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Muscle Group Activation'), findsOneWidget);
+    expect(find.text('START WORKOUT'), findsOneWidget);
+    expect(find.text('BlazePose AI On'), findsOneWidget);
+    expect(find.text('Preview Flow'), findsOneWidget);
+    expect(find.text('Reset Defaults'), findsOneWidget);
   });
 
   testWidgets('WorkoutPlayerScreen renders Ready to Go countdown and exercise name (no ads)',
@@ -270,7 +281,7 @@ void main() {
     expect(find.text('CLOSE'), findsOneWidget);
   });
 
-  testWidgets('TrainingTab allows switching to Butt focus showing BUTT BEGINNER',
+  testWidgets('TrainingTab allows switching to Butt focus showing Butt Beginner',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -286,8 +297,8 @@ void main() {
     await tester.tap(buttChip);
     await tester.pumpAndSettle();
 
-    expect(find.text('BUTT BEGINNER'), findsOneWidget);
-    expect(find.text('BUTT INTERMEDIATE'), findsOneWidget);
+    expect(find.text('Butt Beginner'), findsOneWidget);
+    expect(find.text('Butt Intermediate'), findsOneWidget);
   });
 
   testWidgets('HistoryScreen renders past sessions header, calendar, and metrics',
@@ -306,7 +317,7 @@ void main() {
     expect(find.text('PAST SESSIONS & RECORDS'), findsOneWidget);
   });
 
-  testWidgets('PostSetSummaryScreen renders celebration banner, metrics, and alignment score',
+  testWidgets('PostSetSummaryScreen renders celebration, metrics, AI form score, feedback and weight card',
       (WidgetTester tester) async {
     final telemetry = SessionTelemetry(
       sessionId: 'test_session_123',
@@ -331,14 +342,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('WORKOUT COMPLETED'), findsOneWidget);
-    expect(find.text('YOU ROCK! WORKOUT COMPLETE'), findsOneWidget);
-    expect(find.text('DURATION'), findsOneWidget);
-    expect(find.text('EST. KCAL'), findsOneWidget);
-    expect(find.text('TOTAL REPS'), findsOneWidget);
-    expect(find.text('HOW WAS THIS WORKOUT?'), findsOneWidget);
-    expect(find.text('ALIGNMENT SCORE'), findsOneWidget);
-    expect(find.text('Vernacular AI Coach'), findsOneWidget);
-    expect(find.text('FINISH & VIEW REPORT'), findsOneWidget);
+    expect(find.text("Nice, you've completed exercise!"), findsOneWidget);
+    expect(find.text('AI Biomechanical Form'), findsOneWidget);
+    expect(find.text('How do you feel?'), findsOneWidget);
+    expect(find.text('Too hard'), findsOneWidget);
+    expect(find.text('Just right'), findsOneWidget);
+    expect(find.text('Too easy'), findsOneWidget);
+    expect(find.text('AI Rest Coach'), findsOneWidget);
+    expect(find.text('Weight & BMI'), findsOneWidget);
+    expect(find.text('NEXT'), findsOneWidget);
   });
 }

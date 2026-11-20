@@ -134,6 +134,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final screens = [
       TrainingTab(
         onOpenPro: _openProDialog,
+        onExplore: () => setState(() => _currentIndex = 1),
         userConsent: _consent,
         consentService: widget.consentService,
       ),
@@ -156,75 +157,85 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: KinektTheme.surfaceContainerLowest,
           border: Border(
-            top: BorderSide(color: Color(0xFFE5E7EB), width: 1.0),
+            top: BorderSide(color: KinektTheme.surfaceContainer, width: 1.0),
           ),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (idx) => setState(() => _currentIndex = idx),
-          backgroundColor: Colors.white,
-          elevation: 0,
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: KinektTheme.leapBlue,
-          unselectedItemColor: const Color(0xFF8E95A2),
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          selectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.3,
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
-          ),
-          items: const [
-            BottomNavigationBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.access_time_rounded, size: 24),
-              ),
-              activeIcon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.timer_rounded, size: 24),
-              ),
-              label: 'Training',
-            ),
-            BottomNavigationBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.explore_outlined, size: 24),
-              ),
-              activeIcon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.explore_rounded, size: 24),
-              ),
-              label: 'Discover',
-            ),
-            BottomNavigationBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.bar_chart_rounded, size: 24),
-              ),
-              activeIcon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.bar_chart_rounded, size: 24),
-              ),
-              label: 'Report',
-            ),
-            BottomNavigationBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.person_outline_rounded, size: 24),
-              ),
-              activeIcon: Padding(
-                padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.person_rounded, size: 24),
-              ),
-              label: 'Settings',
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0A182646),
+              blurRadius: 18,
+              offset: Offset(0, -4),
             ),
           ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (idx) => setState(() => _currentIndex = idx),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            type: BottomNavigationBarType.fixed,
+            selectedItemColor: KinektTheme.primaryContainer,
+            unselectedItemColor: KinektTheme.onSurfaceVariant,
+            selectedFontSize: 10.5,
+            unselectedFontSize: 10.5,
+            selectedLabelStyle: KinektTheme.labelSm.copyWith(
+              fontWeight: FontWeight.w700,
+              color: KinektTheme.primaryContainer,
+            ),
+            unselectedLabelStyle: KinektTheme.labelSm.copyWith(
+              fontWeight: FontWeight.w500,
+              color: KinektTheme.onSurfaceVariant,
+            ),
+            items: const [
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.timer_outlined, size: 23),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.timer_rounded, size: 23),
+                ),
+                label: 'Training',
+              ),
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.explore_outlined, size: 23),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.explore_rounded, size: 23),
+                ),
+                label: 'Discover',
+              ),
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.bar_chart_rounded, size: 23),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.bar_chart_rounded, size: 23),
+                ),
+                label: 'Report',
+              ),
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.settings_outlined, size: 23),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 3),
+                  child: Icon(Icons.settings_rounded, size: 23),
+                ),
+                label: 'Settings',
+              ),
+            ],
+          ),
         ),
       ),
     );

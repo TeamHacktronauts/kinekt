@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/kinekt_theme.dart';
-import '../core/theme/leap_svg_vectors.dart';
 import '../models/exercise_data.dart';
 import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/fitness_data_service.dart';
-import 'add_exercises_screen.dart';
+import '../widgets/kinetic_ui.dart';
 import 'custom_workout_screen.dart';
 import 'workout_detail_screen.dart';
-import 'workout_player_screen.dart';
 
+/// Kinetic Pulse — Home Dashboard.
+/// Search, weekly goal, 28-day challenge, category switcher, body-focus
+/// routines, custom workout promo, posture banner and "Just For You".
 class TrainingTab extends StatefulWidget {
   final VoidCallback? onOpenPro;
+  final VoidCallback? onExplore;
   final UserConsent? userConsent;
   final ConsentService? consentService;
 
   const TrainingTab({
     super.key,
     this.onOpenPro,
+    this.onExplore,
     this.userConsent,
     this.consentService,
   });
@@ -27,80 +31,93 @@ class TrainingTab extends StatefulWidget {
 }
 
 class _TrainingTabState extends State<TrainingTab> {
-  int _selectedDay = 20;
+  final TextEditingController _searchController = TextEditingController();
   String _selectedBodyFocus = 'Abs';
-  String _selectedGoal = 'Build Muscle';
   String _searchQuery = '';
   String? _activeQuickFilter;
 
-  int _completedWorkouts = 0;
-  Set<int> _activeCompletedDays = {};
-  int _customRoutinesCount = 0;
+  Set<int> _completedDays = {};
+  int _dayStreak = 5;
 
-  final List<String> _bodyFocusTabs = ['Abs', 'Arm', 'Chest', 'Leg', 'Butt', 'Shoulder & Back'];
-  final List<String> _goalTabs = ['Keep Fit', 'Build Muscle', 'Burn Fat'];
+  static const List<String> _focusTabs = [
+    'Abs',
+    'Arm',
+    'Chest',
+    'Leg',
+    'Butt',
+    'Full Body',
+  ];
 
   @override
   void initState() {
     super.initState();
-    _loadFitnessProgress();
+    _loadProgress();
   }
 
-  Future<void> _loadFitnessProgress() async {
-    final count = await FitnessDataService().getTotalWorkouts();
-    final days = await FitnessDataService().getCompletedDayDatesForCurrentWeek();
-    final customRoutines = await FitnessDataService().getCustomRoutines();
-    if (mounted) {
-      setState(() {
-        _completedWorkouts = count;
-        _activeCompletedDays = days;
-        _customRoutinesCount = customRoutines.length;
-      });
-    }
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadProgress() async {
+    final service = FitnessDataService();
+    final days = await service.getCompletedDayDatesForCurrentWeek();
+    final streak = await service.getDayStreak();
+    if (!mounted) return;
+    setState(() {
+      _completedDays = days;
+      _dayStreak = streak > 0 ? streak : 5;
+    });
   }
 
   void _openRoutineDetail(WorkoutRoutine routine) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => WorkoutDetailScreen(
-          routine: routine,
-          userConsent: widget.userConsent ?? const UserConsent(),
-          consentService: widget.consentService ?? ConsentService(),
-        ),
-      ),
-    ).then((_) => _loadFitnessProgress());
-  }
-
-  void _startRoutineDirect(WorkoutRoutine routine) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => WorkoutPlayerScreen(
-          routine: routine,
-          userConsent: widget.userConsent,
-          consentService: widget.consentService,
-        ),
-      ),
-    ).then((_) => _loadFitnessProgress());
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => WorkoutDetailScreen(
+              routine: routine,
+              userConsent: widget.userConsent ?? const UserConsent(),
+              consentService: widget.consentService ?? ConsentService(),
+            ),
+          ),
+        )
+        .then((_) => _loadProgress());
   }
 
   void _openCustomWorkout() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const CustomWorkoutScreen(),
-      ),
-    ).then((_) => _loadFitnessProgress());
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => CustomWorkoutScreen(
+              userConsent: widget.userConsent,
+              consentService: widget.consentService,
+            ),
+          ),
+        )
+        .then((_) => _loadProgress());
   }
 
-  List<WorkoutRoutine> _getCurrentBodyFocusRoutines() {
-    var list = ExerciseCatalog.getRoutinesForFocus(_selectedBodyFocus);
+  List<WorkoutRoutine> _routinesForFocus() {
+    List<WorkoutRoutine> list;
+    if (_selectedBodyFocus == 'Full Body') {
+      list = ExerciseCatalog.getRoutinesForGoal('Keep Fit');
+    } else {
+      list = ExerciseCatalog.getRoutinesForFocus(_selectedBodyFocus);
+    }
 
-    // Quick filter modifier
     if (_activeQuickFilter == 'Beginner') {
-      list = list.where((r) => r.difficulty == ExerciseDifficulty.beginner).toList();
+      list = list
+          .where((r) => r.difficulty == ExerciseDifficulty.beginner)
+          .toList();
     } else if (_activeQuickFilter == 'Advanced') {
-      list = list.where((r) => r.difficulty == ExerciseDifficulty.advanced).toList();
+      list = list
+          .where((r) => r.difficulty == ExerciseDifficulty.advanced)
+          .toList();
     } else if (_activeQuickFilter == '7-15 mins') {
-      list = list.where((r) => r.durationMinutes >= 7 && r.durationMinutes <= 15).toList();
+      list = list
+          .where((r) => r.durationMinutes >= 7 && r.durationMinutes <= 15)
+          .toList();
     } else if (_activeQuickFilter == '>15 mins') {
       list = list.where((r) => r.durationMinutes > 15).toList();
     }
@@ -113,330 +130,269 @@ class _TrainingTabState extends State<TrainingTab> {
             r.exercises.any((e) => e.name.toLowerCase().contains(q));
       }).toList();
     }
-
     return list;
   }
 
-  List<WorkoutRoutine> _getGoalRoutines() {
-    var list = ExerciseCatalog.getRoutinesForGoal(_selectedGoal);
-    if (_searchQuery.trim().isNotEmpty) {
-      final q = _searchQuery.toLowerCase();
-      list = list.where((r) {
-        return r.title.toLowerCase().contains(q) ||
-            r.subtitle.toLowerCase().contains(q) ||
-            r.exercises.any((e) => e.name.toLowerCase().contains(q));
-      }).toList();
+  String _routineImage(WorkoutRoutine routine, int index) {
+    switch (routine.category) {
+      case BodyFocusCategory.absAndCore:
+        return [
+          KineticImages.absBeginner,
+          KineticImages.absIntermediate,
+          KineticImages.absAdvanced,
+        ][index % 3];
+      case BodyFocusCategory.upperBody:
+        return KineticImages.pushUp;
+      case BodyFocusCategory.glutesAndLegs:
+        return KineticImages.squat;
+      case BodyFocusCategory.fullBodyCardio:
+        return KineticImages.jumpingJacks;
+      case BodyFocusCategory.yogaMobility:
+        return KineticImages.morningZen;
     }
-    return list;
-  }
-
-  String _getRoutineVector(WorkoutRoutine r) {
-    if (r.category == BodyFocusCategory.absAndCore) {
-      return LeapSvgVectors.abdominalCrunchesSvg;
-    } else if (r.category == BodyFocusCategory.upperBody) {
-      return LeapSvgVectors.wallPushUpsSvg;
-    } else if (r.category == BodyFocusCategory.glutesAndLegs) {
-      return LeapSvgVectors.challengeWomanSvg;
-    } else if (r.category == BodyFocusCategory.yogaMobility) {
-      return LeapSvgVectors.childPoseSvg;
-    }
-    return LeapSvgVectors.jumpingJacksJumpingSvg;
   }
 
   @override
   Widget build(BuildContext context) {
+    final routines = _routinesForFocus();
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: _buildHomeAppBar(),
+      backgroundColor: KinektTheme.surface,
+      appBar: KineticAppBar(
+        streak: _dayStreak,
+        subtitle: 'Training',
+        trailing: [
+          GestureDetector(
+            onTap: widget.onOpenPro,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: KinektTheme.tertiaryFixed,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'PRO',
+                style: KinektTheme.labelSm.copyWith(
+                  color: KinektTheme.tertiary,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const KineticAvatar(size: 34),
+        ],
+      ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          // 1. Search Bar
           _buildSearchBar(),
+          const SizedBox(height: 14),
+          _buildWeeklyGoal(),
           const SizedBox(height: 16),
-
-          // 2. Weekly Goal Card
-          _buildWeeklyGoalCard(),
-          const SizedBox(height: 24),
-
-          // 3. Challenge Section
-          _buildChallengeSection(),
-          const SizedBox(height: 24),
-
-          // 4. Body Focus Section
-          _buildBodyFocusSection(),
+          _buildChallengeCard(),
           const SizedBox(height: 18),
-
-          // 5. Quick Filter Chips
-          _buildQuickFilterChips(),
-          const SizedBox(height: 24),
-
-          // 6. Custom Workout Section (CREATE YOUR OWN)
-          _buildCustomWorkoutCard(),
-          const SizedBox(height: 24),
-
-          // 7. Recommended Section (HEIGHT INCREASE)
-          _buildRecommendedSection(),
-          const SizedBox(height: 24),
-
-          // 8. Just For You Section
-          _buildJustForYouSection(),
-          const SizedBox(height: 24),
-
-          // 9. Stretch & Warm Up Section
-          _buildStretchSection(),
-          const SizedBox(height: 24),
-
-          // 10. Popular Goals Section
-          _buildPopularGoalsSection(),
-          const SizedBox(height: 24),
-
-          // 11. Explore More Workouts Banner
-          _buildExploreMoreBanner(),
-          const SizedBox(height: 24),
-
-          // 12. Feedback Button: "Can't find what you want? Tell us what you need"
-          _buildFeedbackPrompt(),
-          const SizedBox(height: 24),
+          _buildCategorySwitcher(),
+          const SizedBox(height: 20),
+          KineticSectionHeader(
+            title: 'Body Focus',
+            actionLabel: 'More',
+            onAction: () {
+              setState(() {
+                _selectedBodyFocus = 'Full Body';
+                _searchQuery = '';
+                _searchController.clear();
+              });
+            },
+          ),
+          const SizedBox(height: 10),
+          _buildFocusChips(),
+          const SizedBox(height: 14),
+          if (routines.isEmpty)
+            _buildEmptyRoutines()
+          else
+            ...List.generate(
+              routines.length,
+              (i) => Padding(
+                padding: EdgeInsets.only(bottom: i == routines.length - 1 ? 0 : 14),
+                child: _buildRoutineCard(routines[i], i),
+              ),
+            ),
+          const SizedBox(height: 14),
+          _buildQuickFilters(),
+          const SizedBox(height: 20),
+          _buildCustomWorkoutPromo(),
+          const SizedBox(height: 20),
+          KineticSectionHeader(
+            title: 'Recommended',
+            actionLabel: 'More',
+            onAction: () {},
+          ),
+          const SizedBox(height: 10),
+          _buildRecommendedBanner(),
+          const SizedBox(height: 20),
+          KineticSectionHeader(
+            title: 'Just For You',
+            actionLabel: 'More',
+            onAction: () {},
+          ),
+          const SizedBox(height: 10),
+          _buildJustForYou(),
         ],
       ),
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // APP BAR
-  // ---------------------------------------------------------------------------
-  PreferredSizeWidget _buildHomeAppBar() {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      titleSpacing: 16,
-      title: const Text(
-        'HOME WORKOUT',
-        style: TextStyle(
-          fontSize: 21,
-          fontWeight: FontWeight.w900,
-          color: KinektTheme.textBlack,
-          letterSpacing: 0.5,
+  Widget _buildSearchBar() {
+    return Container(
+      height: 46,
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (value) => setState(() => _searchQuery = value),
+        style: KinektTheme.bodyMd,
+        decoration: InputDecoration(
+          isDense: true,
+          filled: false,
+          hintText: 'Search 50 workouts, plans, poses...',
+          hintStyle: KinektTheme.bodyMd.copyWith(
+            color: KinektTheme.onSurfaceVariant.withValues(alpha: 0.7),
+          ),
+          prefixIcon: const Icon(Icons.search_rounded,
+              size: 20, color: KinektTheme.onSurfaceVariant),
+          suffixIcon: const Icon(Icons.mic_none_rounded,
+              size: 20, color: KinektTheme.onSurfaceVariant),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 13),
         ),
       ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: LeapSvgVectors.getSvg(
-            LeapSvgVectors.flameSvg,
-            width: 26,
-            height: 26,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: InkWell(
-            onTap: widget.onOpenPro,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: KinektTheme.proBadgeBg,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LeapSvgVectors.getSvg(
-                    LeapSvgVectors.crownSvg,
-                    width: 14,
-                    height: 14,
+    );
+  }
+
+  Widget _buildWeeklyGoal() {
+    final now = DateTime.now();
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+    final labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    return KineticSurfaceCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      radius: 20,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Text('Weekly Goal', style: KinektTheme.headlineSm.copyWith(fontSize: 16)),
+              const SizedBox(width: 4),
+              const Icon(Icons.help_outline_rounded,
+                  size: 16, color: KinektTheme.outline),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: KinektTheme.primaryFixed,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${_completedDays.length.clamp(0, 4)} / 4',
+                  style: KinektTheme.labelSm.copyWith(
+                    color: KinektTheme.onPrimaryFixed,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    'PRO\u2191',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: KinektTheme.proBadgeText,
-                      letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.edit_outlined,
+                  size: 16, color: KinektTheme.onSurfaceVariant),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(7, (i) {
+              final date = monday.add(Duration(days: i));
+              final isToday = date.year == now.year &&
+                  date.month == now.month &&
+                  date.day == now.day;
+              final isDone = _completedDays.contains(date.day);
+              return Column(
+                children: [
+                  Text(
+                    labels[i],
+                    style: KinektTheme.labelSm.copyWith(
+                      color: KinektTheme.onSurfaceVariant,
+                      fontSize: 10,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isToday
+                          ? KinektTheme.primaryContainer
+                          : (isDone
+                              ? KinektTheme.primaryFixed
+                              : Colors.transparent),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${date.day}',
+                      style: KinektTheme.labelMd.copyWith(
+                        color: isToday
+                            ? Colors.white
+                            : (isDone
+                                ? KinektTheme.onPrimaryFixed
+                                : KinektTheme.onSurfaceVariant),
+                        fontWeight:
+                            isToday ? FontWeight.w800 : FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
-              ),
+              );
+            }),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: KinektTheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(14),
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 1. SEARCH BAR
-  // ---------------------------------------------------------------------------
-  Widget _buildSearchBar() {
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F3F6),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          const Icon(Icons.search_rounded, color: Color(0xFF9CA3AF), size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              onChanged: (val) => setState(() => _searchQuery = val),
-              style: const TextStyle(
-                fontSize: 14.5,
-                color: KinektTheme.textBlack,
-                fontWeight: FontWeight.w600,
-              ),
-              decoration: const InputDecoration(
-                hintText: 'Search workouts, plans...',
-                hintStyle: TextStyle(
-                  fontSize: 14.5,
-                  color: Color(0xFF9CA3AF),
-                  fontWeight: FontWeight.w500,
-                ),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 2. WEEKLY GOAL CARD
-  // ---------------------------------------------------------------------------
-  Widget _buildWeeklyGoalCard() {
-    final days = [15, 16, 17, 18, 19, 20, 21];
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Weekly Goal',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
-                  color: KinektTheme.textBlack,
-                ),
-              ),
-              Row(
-                children: [
-                  RichText(
-                    text: TextSpan(
-                      text: '$_completedWorkouts',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: KinektTheme.leapBlue,
-                      ),
-                      children: const [
+            child: Row(
+              children: [
+                const KineticAvatar(size: 28, url: KineticImages.coachAvatar),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      text:
+                          'The best time to start building your new self is always ',
+                      children: [
                         TextSpan(
-                          text: '/4',
-                          style: TextStyle(
-                            fontSize: 16,
+                          text: 'NOW!',
+                          style: KinektTheme.labelMd.copyWith(
+                            color: KinektTheme.primaryContainer,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF9CA3AF),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.edit_rounded,
-                      size: 16, color: Color(0xFF9CA3AF)),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: days.map((day) {
-            final isCurrent = day == _selectedDay;
-            final isCompleted = _activeCompletedDays.contains(day);
-            return InkWell(
-              onTap: () => setState(() => _selectedDay = day),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isCompleted ? KinektTheme.leapBlue : Colors.transparent,
-                  border: isCurrent
-                      ? Border.all(color: KinektTheme.leapBlue, width: 2)
-                      : null,
-                ),
-                child: Center(
-                  child: Text(
-                    '$day',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: isCurrent || isCompleted
-                          ? FontWeight.w900
-                          : FontWeight.w700,
-                      color: isCompleted
-                          ? Colors.white
-                          : isCurrent
-                              ? KinektTheme.leapBlue
-                              : const Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-              ),
-            );
-            }).toList(),
-          ),
-          const SizedBox(height: 16),
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F3F6),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                LeapSvgVectors.getSvg(
-                  LeapSvgVectors.trainerMaleAvatarSvg,
-                  width: 44,
-                  height: 44,
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'The best time to start building your new self is always NOW!',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: KinektTheme.textBlack,
+                    style: KinektTheme.bodySm.copyWith(
+                      color: KinektTheme.onSurfaceVariant,
                       height: 1.35,
                     ),
                   ),
                 ),
+                const SizedBox(width: 6),
+                const Icon(Icons.notifications_active_rounded,
+                    size: 18, color: KinektTheme.secondary),
               ],
             ),
           ),
@@ -445,379 +401,515 @@ class _TrainingTabState extends State<TrainingTab> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 3. CHALLENGE SECTION
-  // ---------------------------------------------------------------------------
-  Widget _buildChallengeSection() {
-    final challenges = ExerciseCatalog.getChallengeRoutines();
-    final fullBodyDay1 = challenges.first;
-    final sculptDay1 = challenges.last;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildChallengeCard() {
+    final challenge = ExerciseCatalog.getChallengeRoutines().first;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        height: 200,
+        decoration: const BoxDecoration(gradient: KinektTheme.blueCardGradient),
+        child: Stack(
           children: [
-            const Text(
-              'Challenge',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: KinektTheme.textBlack,
-              ),
-            ),
-            InkWell(
-              onTap: () => _openRoutineDetail(fullBodyDay1),
-              child: const Row(
-                children: [
-                  Text(
-                    'More',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: KinektTheme.leapBlue,
-                    ),
-                  ),
-                  SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded,
-                      color: KinektTheme.leapBlue, size: 20),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        SizedBox(
-          height: 230,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              // Main Blue Card: 28 DAYS FULL BODY CHALLENGE
-              Container(
-                width: 320,
-                padding: const EdgeInsets.all(20),
+            Positioned(
+              right: -40,
+              top: -50,
+              child: Container(
+                width: 170,
+                height: 170,
                 decoration: BoxDecoration(
-                  gradient: KinektTheme.blueCardGradient,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: KinektTheme.leapBlue.withValues(alpha: 0.35),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+                  color: Colors.white.withValues(alpha: 0.06),
+                  shape: BoxShape.circle,
                 ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -10,
-                      bottom: -15,
-                      child: LeapSvgVectors.getSvg(
-                        LeapSvgVectors.challengeWomanSvg,
-                        width: 140,
-                        height: 195,
-                      ),
-                    ),
-                    Column(
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          '28 DAYS',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 0.8,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        const SizedBox(
-                          width: 170,
-                          child: Text(
-                            'FULL BODY\nCHALLENGE >',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              height: 1.15,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.calendar_month_rounded,
+                                  size: 12, color: Colors.white),
+                              const SizedBox(width: 4),
+                              Text(
+                                '28 DAYS',
+                                style: KinektTheme.labelSm.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const SizedBox(
-                          width: 165,
-                          child: Text(
-                            'Start your body-toning journey to target all muscle groups and build your dream body in 4 weeks!',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              color: Colors.white,
-                              height: 1.3,
-                            ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          'FULL BODY\nCHALLENGE',
+                          style: KinektTheme.headlineMd.copyWith(
+                            color: Colors.white,
+                            fontSize: 21,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
-                        const Spacer(),
-
-                        InkWell(
-                          onTap: () => _startRoutineDirect(fullBodyDay1),
-                          borderRadius: BorderRadius.circular(24),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Start your body-toning journey with 50 Aerobics & Yoga exercises backed by MediaPipe AI posture guidance!',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: KinektTheme.bodySm.copyWith(
+                            color: Colors.white.withValues(alpha: 0.86),
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        GestureDetector(
+                          onTap: () => _openRoutineDetail(challenge),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
+                                horizontal: 14, vertical: 7),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   'START DAY 1',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                    color: KinektTheme.leapBlue,
-                                    letterSpacing: 0.5,
+                                  style: KinektTheme.labelSm.copyWith(
+                                    color: KinektTheme.primaryContainer,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.4,
                                   ),
                                 ),
-                                SizedBox(width: 8),
-                                Icon(Icons.arrow_forward_rounded,
-                                    color: KinektTheme.leapBlue, size: 16),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.arrow_forward_rounded,
+                                    size: 14,
+                                    color: KinektTheme.primaryContainer),
                               ],
                             ),
                           ),
                         ),
                       ],
                     ),
-                  ],
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: KineticNetworkImage(
+                    url: KineticImages.challengeAthlete,
+                    fit: BoxFit.cover,
+                    borderRadius: BorderRadius.zero,
+                    height: double.infinity,
+                    fallbackIcon: Icons.self_improvement_rounded,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategorySwitcher() {
+    return Row(
+      children: [
+        Expanded(
+          child: _categoryCard(
+            icon: Icons.directions_run_rounded,
+            title: 'Aerobics',
+            subtitle: 'Jacks, Squats, Lunges',
+            badge: '25 Active',
+            tint: KinektTheme.secondary,
+            badgeColor: KinektTheme.secondaryFixed,
+            onTap: () {
+              setState(() => _selectedBodyFocus = 'Abs');
+              widget.onExplore?.call();
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _categoryCard(
+            icon: Icons.self_improvement_rounded,
+            title: 'Yoga & Zen',
+            subtitle: 'Tadasana, Warrior II',
+            badge: '25 Poses',
+            tint: KinektTheme.primaryContainer,
+            badgeColor: KinektTheme.primaryFixed,
+            onTap: () {
+              setState(() => _selectedBodyFocus = 'Full Body');
+              widget.onExplore?.call();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _categoryCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String badge,
+    required Color tint,
+    required Color badgeColor,
+    required VoidCallback onTap,
+  }) {
+    return KineticSurfaceCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(13),
+      radius: 20,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -18,
+            bottom: -22,
+            child: Container(
+              width: 66,
+              height: 66,
+              decoration: BoxDecoration(
+                color: tint.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: tint.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 17, color: tint),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: badgeColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      badge,
+                      style: KinektTheme.labelSm.copyWith(
+                        color: tint,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                style: KinektTheme.headlineSm.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 14),
-
-              // Peeking Card 2: 28 DAYS SCULPT BODY
-              Container(
-                width: 280,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '28 DAYS',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'SCULPT BODY\nCHALLENGE >',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        height: 1.15,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Sculpt and firm target zones with progressive daily routines.',
-                      style: TextStyle(fontSize: 11, color: Colors.white),
-                    ),
-                    const Spacer(),
-                    InkWell(
-                      onTap: () => _startRoutineDirect(sculptDay1),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: const Text(
-                          'START DAY 1',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            color: KinektTheme.leapBlue,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: KinektTheme.labelSm.copyWith(
+                  color: KinektTheme.onSurfaceVariant,
+                  fontSize: 10,
                 ),
               ),
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 4. BODY FOCUS SECTION (Dynamically Populated from Real Routines)
-  // ---------------------------------------------------------------------------
-  Widget _buildBodyFocusSection() {
-    final routines = _getCurrentBodyFocusRoutines();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Body Focus',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-            color: KinektTheme.textBlack,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Tabs: Abs, Arm, Chest, Leg, Butt
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: _bodyFocusTabs.map((tab) {
-              final isSelected = tab == _selectedBodyFocus;
-              return Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: InkWell(
-                  onTap: () => setState(() => _selectedBodyFocus = tab),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : const Color(0xFFF1F3F6),
-                      borderRadius: BorderRadius.circular(20),
-                      border: isSelected
-                          ? Border.all(color: KinektTheme.leapBlue, width: 1.8)
-                          : null,
-                    ),
-                    child: Text(
-                      tab,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: isSelected
-                            ? KinektTheme.leapBlue
-                            : const Color(0xFF6B7280),
-                      ),
-                    ),
+  Widget _buildFocusChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: _focusTabs.map((focus) {
+          final selected = _selectedBodyFocus == focus;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedBodyFocus = focus),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? KinektTheme.primaryContainer
+                      : KinektTheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  focus,
+                  style: KinektTheme.labelMd.copyWith(
+                    color: selected ? Colors.white : KinektTheme.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Real Routines List
-        if (routines.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(
-              child: Text(
-                'No workouts found matching current filter',
-                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
               ),
             ),
-          )
-        else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: routines.length,
-            separatorBuilder: (c, idx) => const SizedBox(height: 14),
-            itemBuilder: (ctx, i) {
-              final r = routines[i];
-              return _buildRoutineItem(r);
-            },
-          ),
-      ],
+          );
+        }).toList(),
+      ),
     );
   }
 
-  Widget _buildRoutineItem(WorkoutRoutine r) {
-    return InkWell(
-      onTap: () => _openRoutineDetail(r),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+  Widget _buildRoutineCard(WorkoutRoutine routine, int index) {
+    return KineticSurfaceCard(
+      onTap: () => _openRoutineDetail(routine),
+      padding: EdgeInsets.zero,
+      radius: 24,
+      child: SizedBox(
+        height: 138,
         child: Row(
           children: [
-            Container(
-              width: 74,
-              height: 74,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFEEF2F6)),
+            SizedBox(
+              width: 136,
+              height: double.infinity,
+              child: KineticNetworkImage(
+                url: _routineImage(routine, index),
+                fit: BoxFit.cover,
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(24),
+                ),
+                fallbackIcon: routine.category == BodyFocusCategory.yogaMobility
+                    ? Icons.self_improvement_rounded
+                    : Icons.fitness_center_rounded,
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: LeapSvgVectors.getSvg(
-                  _getRoutineVector(r),
-                  fit: BoxFit.cover,
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            kineticTitleCase(routine.title),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: KinektTheme.headlineSm.copyWith(
+                              fontSize: 16,
+                              height: 1.12,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded,
+                            size: 20, color: KinektTheme.outline),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${routine.durationMinutes} mins • ${routine.exerciseCount} Exercises',
+                      style: KinektTheme.bodySm.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: List.generate(
+                        routine.difficulty.level,
+                        (_) => const Padding(
+                          padding: EdgeInsets.only(right: 1),
+                          child: Icon(Icons.bolt_rounded,
+                              size: 15, color: KinektTheme.primaryContainer),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyRoutines() {
+    return KineticSurfaceCard(
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+      child: Column(
+        children: [
+          const Icon(Icons.search_off_rounded,
+              size: 34, color: KinektTheme.outline),
+          const SizedBox(height: 8),
+          Text(
+            'No routines match this filter',
+            style: KinektTheme.labelLg.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Try another body focus or clear the search.',
+            textAlign: TextAlign.center,
+            style: KinektTheme.bodySm.copyWith(color: KinektTheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _searchQuery = '';
+                _searchController.clear();
+                _activeQuickFilter = null;
+              });
+            },
+            child: const Text('Clear filters'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickFilters() {
+    const filters = [
+      ('Beginner', Icons.verified_outlined),
+      ('7-15 mins', Icons.timer_outlined),
+      ('Warm-Up', Icons.accessibility_new_rounded),
+      ('With Equipment', Icons.fitness_center_rounded),
+      ('>15 mins', Icons.schedule_rounded),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: filters.map((f) {
+          final selected = _activeQuickFilter == f.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: 7),
+            child: GestureDetector(
+              onTap: () => setState(
+                () => _activeQuickFilter = selected ? null : f.$1,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? KinektTheme.primaryFixed
+                      : KinektTheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(f.$2,
+                        size: 13,
+                        color: selected
+                            ? KinektTheme.primaryContainer
+                            : KinektTheme.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Text(
+                      f.$1,
+                      style: KinektTheme.labelSm.copyWith(
+                        fontSize: 10,
+                        color: selected
+                            ? KinektTheme.onPrimaryFixed
+                            : KinektTheme.onSurfaceVariant,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildCustomWorkoutPromo() {
+    return GestureDetector(
+      onTap: _openCustomWorkout,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+        decoration: BoxDecoration(
+          gradient: KinektTheme.blueCardGradient,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x330056F6),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    r.title,
-                    style: const TextStyle(
-                      fontSize: 16,
+                    'CREATE\nYOUR OWN',
+                    style: KinektTheme.headlineMd.copyWith(
+                      color: Colors.white,
+                      fontSize: 22,
+                      height: 1.02,
                       fontWeight: FontWeight.w900,
-                      color: KinektTheme.textBlack,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${r.durationMinutes} mins • ${r.exerciseCount} Exercises • ${r.estimatedCalories} Kcal',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF6B7280),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: List.generate(3, (index) {
-                      final isActive = index < r.difficulty.level;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 3),
-                        child: Icon(
-                          Icons.flash_on_rounded,
-                          size: 15,
-                          color: isActive
-                              ? KinektTheme.leapBlue
-                              : const Color(0xFFD1D5DB),
-                        ),
-                      );
-                    }),
+                    child: Text(
+                      'GO',
+                      style: KinektTheme.labelSm.copyWith(
+                        color: KinektTheme.primaryContainer,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.arrow_forward_ios_rounded,
-                  size: 15, color: Color(0xFFCBD5E1)),
-              onPressed: () => _openRoutineDetail(r),
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+              ),
+              child: const Icon(Icons.edit_rounded, color: Colors.white, size: 27),
             ),
           ],
         ),
@@ -825,465 +917,80 @@ class _TrainingTabState extends State<TrainingTab> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 5. QUICK FILTER CHIPS
-  // ---------------------------------------------------------------------------
-  Widget _buildQuickFilterChips() {
-    final chips = [
-      {'icon': Icons.diamond_outlined, 'label': 'Beginner'},
-      {'icon': Icons.access_time_rounded, 'label': '7-15 mins'},
-      {'icon': Icons.accessibility_new_rounded, 'label': 'Warm-Up'},
-      {'icon': Icons.fitness_center_rounded, 'label': 'With Equipment'},
-      {'icon': Icons.access_time_rounded, 'label': '>15 mins'},
-      {'icon': Icons.layers_outlined, 'label': 'Advanced'},
-    ];
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: chips.map((c) {
-        final label = c['label'] as String;
-        final isSelected = _activeQuickFilter == label;
-
-        return InkWell(
-          onTap: () {
-            setState(() {
-              _activeQuickFilter = isSelected ? null : label;
-            });
-          },
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFE8F1FF) : const Color(0xFFF1F3F6),
-              borderRadius: BorderRadius.circular(12),
-              border: isSelected
-                  ? Border.all(color: KinektTheme.leapBlue, width: 1.5)
-                  : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(c['icon'] as IconData,
-                    size: 16,
-                    color: isSelected ? KinektTheme.leapBlue : const Color(0xFF6B7280)),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected ? KinektTheme.leapBlue : KinektTheme.textBlack,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 6. CUSTOM WORKOUT SECTION (CREATE YOUR OWN)
-  // ---------------------------------------------------------------------------
-  Widget _buildCustomWorkoutCard() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Custom Workout',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: KinektTheme.textBlack,
-              ),
-            ),
-            if (_customRoutinesCount > 0)
-              Text(
-                '$_customRoutinesCount Saved Plan${_customRoutinesCount > 1 ? 's' : ''}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: KinektTheme.leapBlue,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        InkWell(
-          onTap: _openCustomWorkout,
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            height: 140,
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-            decoration: BoxDecoration(
-              gradient: KinektTheme.blueCardGradient,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: KinektTheme.leapBlue.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'CREATE\nYOUR OWN',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 26, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'GO',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: KinektTheme.leapBlue,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                LeapSvgVectors.getSvg(
-                  LeapSvgVectors.glassPencilSvg,
-                  width: 85,
-                  height: 85,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 7. RECOMMENDED SECTION (HEIGHT INCREASE)
-  // ---------------------------------------------------------------------------
-  Widget _buildRecommendedSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Recommended',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-            color: KinektTheme.textBlack,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        InkWell(
-          onTap: () {
-            final yogaRoutine = ExerciseCatalog.getRoutines().firstWhere(
-              (r) => r.id == 'yoga_intermediate',
-              orElse: () => ExerciseCatalog.getRoutines().first,
-            );
-            _openRoutineDetail(yogaRoutine);
-          },
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            height: 135,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            decoration: BoxDecoration(
-              gradient: KinektTheme.skyCardGradient,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'HEIGHT\nINCREASE',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF1E3A8A),
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Unlock your maximum height potential',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF3B82F6),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          '7 Workouts',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1E3A8A),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                LeapSvgVectors.getSvg(
-                  LeapSvgVectors.heightIncreaseSvg,
-                  width: 100,
-                  height: 100,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 8. JUST FOR YOU SECTION
-  // ---------------------------------------------------------------------------
-  Widget _buildJustForYouSection() {
-    final bootyRoutine = ExerciseCatalog.getRoutinesForGoal('Build Muscle').last;
-    final absRoutine = ExerciseCatalog.getRoutinesForFocus('Abs')[1];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Just For You',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: KinektTheme.textBlack,
-              ),
-            ),
-            InkWell(
-              onTap: () => _openRoutineDetail(bootyRoutine),
-              child: const Row(
-                children: [
-                  Text(
-                    'More',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: KinektTheme.leapBlue,
-                    ),
-                  ),
-                  SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded,
-                      color: KinektTheme.leapBlue, size: 20),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        _buildJustForItem(
-          routine: bootyRoutine,
-          title: 'Rounder Booty Shaping',
-          meta: '${bootyRoutine.durationMinutes} min • Intermediate',
-          svg: LeapSvgVectors.challengeWomanSvg,
-        ),
-        const SizedBox(height: 12),
-        _buildJustForItem(
-          routine: absRoutine,
-          title: 'Dumbbell Abs Shaper',
-          meta: '${absRoutine.durationMinutes} min • Intermediate',
-          svg: LeapSvgVectors.moves4AbsHeroSvg,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildJustForItem({
-    required WorkoutRoutine routine,
-    required String title,
-    required String meta,
-    required String svg,
-  }) {
-    return InkWell(
-      onTap: () => _openRoutineDetail(routine),
-      borderRadius: BorderRadius.circular(16),
-      child: Row(
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: LeapSvgVectors.getSvg(svg, fit: BoxFit.cover),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w900,
-                    color: KinektTheme.textBlack,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  meta,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF6B7280),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 9. STRETCH & WARM UP SECTION
-  // ---------------------------------------------------------------------------
-  Widget _buildStretchSection() {
-    final stretchRoutines = ExerciseCatalog.getStretchRoutines();
-    final backStretchRoutine = stretchRoutines.first;
-    final fullStretchRoutine = stretchRoutines.last;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Stretch & Warm Up',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: KinektTheme.textBlack,
-              ),
-            ),
-            InkWell(
-              onTap: () => _openRoutineDetail(backStretchRoutine),
-              child: const Row(
-                children: [
-                  Text(
-                    'More',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: KinektTheme.leapBlue,
-                    ),
-                  ),
-                  SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded,
-                      color: KinektTheme.leapBlue, size: 20),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        Row(
-          children: [
-            Expanded(
-              child: _buildStretchCard(
-                routine: backStretchRoutine,
-                title: 'Back Stretching',
-                svg: LeapSvgVectors.childPoseSvg,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildStretchCard(
-                routine: fullStretchRoutine,
-                title: 'Full Body Stretching',
-                svg: LeapSvgVectors.runnerLungeStretchSvg,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStretchCard({
-    required WorkoutRoutine routine,
-    required String title,
-    required String svg,
-  }) {
-    return InkWell(
-      onTap: () => _openRoutineDetail(routine),
-      borderRadius: BorderRadius.circular(18),
+  Widget _buildRecommendedBanner() {
+    return GestureDetector(
+      onTap: () {
+        final routines = ExerciseCatalog.getStretchRoutines();
+        if (routines.isNotEmpty) _openRoutineDetail(routines.first);
+      },
       child: Container(
         height: 120,
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFDCE9FF), Color(0xFFEAF2FF)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(22),
         ),
-        child: Stack(
+        child: Row(
           children: [
-            Center(
-              child: LeapSvgVectors.getSvg(svg, width: 110, height: 75),
-            ),
-            Positioned(
-              left: 12,
-              bottom: 10,
-              right: 12,
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  color: KinektTheme.textBlack,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'HEIGHT\nINCREASE',
+                      style: KinektTheme.headlineSm.copyWith(
+                        color: KinektTheme.onPrimaryFixed,
+                        fontSize: 17,
+                        height: 1.02,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Unlock optimal spinal alignment with BlazePose AI',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: KinektTheme.bodySm.copyWith(
+                        color: KinektTheme.onPrimaryFixedVariant,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '7 Workouts',
+                        style: KinektTheme.labelSm.copyWith(
+                          color: KinektTheme.primaryContainer,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(
+              width: 132,
+              height: 112,
+              child: KineticNetworkImage(
+                url: KineticImages.heightIncrease,
+                fit: BoxFit.cover,
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(22),
+                ),
               ),
             ),
           ],
@@ -1292,243 +999,78 @@ class _TrainingTabState extends State<TrainingTab> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 10. POPULAR GOALS SECTION
-  // ---------------------------------------------------------------------------
-  Widget _buildPopularGoalsSection() {
-    final goalRoutines = _getGoalRoutines();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Popular Goals',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-            color: KinektTheme.textBlack,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: _goalTabs.map((tab) {
-              final isSelected = tab == _selectedGoal;
-              return Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: InkWell(
-                  onTap: () => setState(() => _selectedGoal = tab),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : const Color(0xFFF1F3F6),
-                      borderRadius: BorderRadius.circular(20),
-                      border: isSelected
-                          ? Border.all(color: KinektTheme.leapBlue, width: 1.8)
-                          : null,
-                    ),
-                    child: Text(
-                      tab,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: isSelected
-                            ? KinektTheme.leapBlue
-                            : const Color(0xFF6B7280),
-                      ),
-                    ),
+  Widget _buildJustForYou() {
+    final routines = ExerciseCatalog.getRoutinesForGoal('Build Muscle');
+    final picks = routines.take(2).toList();
+    return SizedBox(
+      height: 74,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: picks.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          final routine = picks[i];
+          final image = i == 0
+              ? KineticImages.rounderBooty
+              : KineticImages.dumbbellCore;
+          return GestureDetector(
+            onTap: () => _openRoutineDetail(routine),
+            child: Container(
+              width: 196,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: KinektTheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0A182646),
+                    blurRadius: 12,
+                    offset: Offset(0, 3),
                   ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: goalRoutines.length,
-          separatorBuilder: (c, idx) => const SizedBox(height: 12),
-          itemBuilder: (ctx, i) {
-            final r = goalRoutines[i];
-            return InkWell(
-              onTap: () => _openRoutineDetail(r),
-              borderRadius: BorderRadius.circular(16),
+                ],
+              ),
               child: Row(
                 children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: LeapSvgVectors.getSvg(
-                        _getRoutineVector(r),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                  KineticNetworkImage(
+                    url: image,
+                    width: 54,
+                    height: 54,
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          r.title,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w900,
-                            color: KinektTheme.textBlack,
+                          kineticTitleCase(routine.title),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: KinektTheme.labelMd.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         Text(
-                          '${r.durationMinutes} min • ${r.difficulty.label}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF6B7280),
+                          '${routine.durationMinutes} min • ${routine.difficulty.label}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: KinektTheme.labelSm.copyWith(
+                            color: KinektTheme.onSurfaceVariant,
+                            fontSize: 9.5,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  InkWell(
-                    onTap: () => _startRoutineDirect(r),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF1E293B),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.arrow_forward_rounded,
-                          size: 18, color: Colors.white),
-                    ),
-                  ),
                 ],
               ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 11. EXPLORE MORE WORKOUTS BANNER (MATCHES SCREENSHOT 10)
-  // ---------------------------------------------------------------------------
-  Widget _buildExploreMoreBanner() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF162544)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1F000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+            ),
+          );
+        },
       ),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Text(
-              'Explore more\nworkouts',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-                height: 1.2,
-                letterSpacing: 0.3,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const AddExercisesScreen(),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF0F172A),
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
-            ),
-            child: const Text(
-              'Go',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 12. FEEDBACK PROMPT
-  // ---------------------------------------------------------------------------
-  Widget _buildFeedbackPrompt() {
-    return Column(
-      children: [
-        const Text(
-          "Can't find what you want?",
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF9CA3AF),
-          ),
-        ),
-        const SizedBox(height: 10),
-        InkWell(
-          onTap: _openCustomWorkout,
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F3F6),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.edit_note_rounded,
-                    color: KinektTheme.leapBlue, size: 20),
-                SizedBox(width: 8),
-                Text(
-                  'Tell us what you need',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: KinektTheme.leapBlue,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

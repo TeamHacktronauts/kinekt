@@ -32,24 +32,31 @@
 ```
 kinekt/
 ├── AGENT.md                 # Master architectural invariants and governance rules
+├── firebase.json            # Firebase configuration for Firestore, Functions & Coach Hosting
+├── firestore.rules          # DPDP Act 2026 data privacy rules (<16KB, owner isolation)
+├── firestore.indexes.json   # Firestore composite index definitions
+├── functions/               # Serverless Node.js Firebase Cloud Functions (triggers & HTTPS)
+│   ├── package.json         # Locked Firebase Functions & Admin SDK dependencies
+│   └── index.js             # onWorkoutLogged aggregation, onUserCreated, analyzeKinematicSession
 ├── kinekt_app/              # Flutter Android application (minSdk 30, targetSdk 36, compileSdk 36)
 │   ├── android/             # Native Android shell & manifest with camera permissions
 │   ├── lib/
+│   │   ├── firebase_options.dart # Platform credentials & runtime --dart-define config
 │   │   ├── core/
 │   │   │   ├── math/        # Vector3D, arccos dot-product angles, OneEuroFilter, SubjectLock
 │   │   │   ├── exercises/   # 7 launch exercise detectors (squat, pushup, lunge, plank, jacks, warrior2, tree)
 │   │   │   └── theme/       # Swiss/Bento design tokens, Emerald/Coral HUD colors
 │   │   ├── models/          # SessionTelemetry, Landmark3D, ExerciseState, UserConsent
-│   │   ├── services/        # PoseDetectorService, ImuCalibrationService, RestCoachService, CloudApiClient
-│   │   ├── screens/         # Exactly 5 focused screens (Onboarding, BentoHome, LiveHUD, PostSetSummary, History)
+│   │   ├── services/        # AuthService, FirestoreDataService, FitnessDataService, PoseDetectorService
+│   │   ├── screens/         # Focused screens (Onboarding, BentoHome, LiveHUD, PostSetSummary, History)
 │   │   └── widgets/         # SkeletonCustomPainter, BentoCard, AuditCard, AngleArcHUD
-│   └── test/                # Unit tests for OneEuroFilter, 3D angle math, and 7 exercise rules
+│   └── test/                # Unit tests for OneEuroFilter, 3D angle math, and Firebase services
 ├── kinekt_cloud/            # Ultra-lean Python FastAPI microservice for Google Cloud Run
 │   ├── app/
 │   │   ├── main.py          # FastAPI endpoints (/health, /v1/analyze-session, /v1/rest-qa, /v1/coach/...)
 │   │   ├── config.py        # Settings with dual AI_PROVIDER (ai_studio vs vertex_ai)
 │   │   ├── schemas.py       # Pydantic models with strict <=16KB validation
-│   │   ├── services/        # Gemini 2.5 Flash analyzer, Vernacular Q&A, Firestore mock/client
+│   │   ├── services/        # Gemini 2.5 Flash analyzer, Vernacular Q&A, Firestore client
 │   │   └── prompts.py       # Lean prompts (<350 tokens) for en/hi/bn/hinglish coaching
 │   ├── tests/               # Pytest suite verifying endpoints, 16KB limit, and prompt safety
 │   ├── Dockerfile           # Optimized non-root container for fast scale-to-zero cold starts

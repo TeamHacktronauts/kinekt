@@ -9,6 +9,7 @@ import '../services/fitness_data_service.dart';
 import '../services/tts_service.dart';
 import 'post_set_summary_screen.dart';
 import '../widgets/exercise_anatomy_modal.dart';
+import '../widgets/kinetic_ui.dart';
 
 enum WorkoutPlayerState {
   readyToGo,
@@ -975,374 +976,860 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
   }
 
   // ---------------------------------------------------------------------------
-  // 3. REST INTERVAL SCREEN (100% AD-FREE PRODUCT ARCHITECTURE)
+  // 3. REST INTERVAL SCREEN (KINETIC PULSE)
   // ---------------------------------------------------------------------------
   Widget _buildRestIntervalScreen() {
     final nextEx = _nextExercise ?? _currentExercise;
     final restTimerString = '00:${_restSeconds.toString().padLeft(2, '0')}';
+    final target =
+        RegExp(r'(\d+)').firstMatch(nextEx.defaultTarget)?.group(1) ?? '15';
+    final isHold = nextEx.isHoldExercise;
+    final muscles = nextEx.targetMuscles.isEmpty
+        ? const [
+            'Rectus Abdominis',
+            'Internal & External Obliques',
+            'Transverse Abdominis',
+          ]
+        : nextEx.targetMuscles.take(3).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FE),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Showcase Card: Media & Illustration Area
-            Expanded(
-              flex: 4,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x0C182646), blurRadius: 16, offset: Offset(0, 4)),
-                  ],
+      backgroundColor: KinektTheme.surface,
+      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+        children: [
+          _restNextExerciseCard(nextEx, target, isHold),
+          const SizedBox(height: 10),
+          _restCountdownCard(nextEx, restTimerString),
+          const SizedBox(height: 10),
+          _restActivationCard(nextEx, muscles),
+          const SizedBox(height: 4),
+          _restFooter(),
+        ],
+      ),
+    );
+  }
+
+  Widget _restNextExerciseCard(
+      ExerciseItem nextEx, String target, bool isHold) {
+    return Container(
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 3)),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 188,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        KinektTheme.surfaceContainerLow,
+                        KinektTheme.surfaceContainerLowest,
+                      ],
+                    ),
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    // Media & Illustration Area with Floating Badges
-                    Expanded(
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Center(
-                            child: LeapSvgVectors.getSvg(
-                              _getExerciseVector(nextEx),
-                              width: 260,
-                              height: 160,
-                            ),
-                          ),
-                          // Top-Left Next Badge
-                          Positioned(
-                            top: 10,
-                            left: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: const [
-                                  BoxShadow(color: Color(0x0A000000), blurRadius: 6, offset: Offset(0, 2)),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF0056F6),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'NEXT ${_currentIdx + 2} / ${_exerciseList.length}',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF0056F6),
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // Top-Right Level Badge
-                          Positioned(
-                            top: 10,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: const [
-                                  BoxShadow(color: Color(0x0A000000), blurRadius: 6, offset: Offset(0, 2)),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.bolt_rounded, size: 14, color: Color(0xFF0056F6)),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    'Level ${nextEx.difficulty.level}',
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF1A1C20)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // Bottom-Right BlazePose Ready Pill
-                          Positioned(
-                            bottom: 8,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0056F6).withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.videocam_rounded, size: 12, color: Color(0xFF0056F6)),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'BlazePose AI Ready',
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF0056F6)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Exercise Header & Reps Bar
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                InkWell(
-                                  onTap: () => _openExerciseHelp(nextEx),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          nextEx.name.toUpperCase(),
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w900,
-                                            color: Color(0xFF1A1C20),
-                                            letterSpacing: 0.3,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF737687)),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDCE1FF),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        '${nextEx.id} • ${nextEx.bodyFocus.name}',
-                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF003BAF)),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                nextEx.defaultTarget.toUpperCase(),
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0056F6),
-                                ),
-                              ),
-                              const Text('Target', style: TextStyle(fontSize: 10, color: Color(0xFF737687), fontWeight: FontWeight.w600)),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 32, 28, 22),
+                  child: KineticNetworkImage(
+                    url: KineticImages.forExercise(nextEx),
+                    fit: BoxFit.contain,
+                    borderRadius: BorderRadius.zero,
+                    fallbackIcon: Icons.accessibility_new_rounded,
+                  ),
                 ),
-              ),
-            ),
-
-            // Bottom Section: Dynamic Electric Blue Rest Countdown Container
-            Expanded(
-              flex: 6,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0056F6),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x330056F6), blurRadius: 20, offset: Offset(0, 6)),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Recovery HR & AI Status Chip
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.favorite_rounded, size: 14, color: Color(0xFFFFB3B2)),
-                          SizedBox(width: 6),
-                          Text(
-                            'Recovery HR: 118 bpm • Good pacing',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
-                          ),
-                        ],
-                      ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: KinektTheme.surfaceContainerLowest
+                          .withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    const Spacer(),
-
-                    // REST Title
-                    const Text(
-                      'REST',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white70,
-                        letterSpacing: 2.0,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-
-                    // Big Digital Rest Timer Display
-                    Text(
-                      restTimerString,
-                      style: const TextStyle(
-                        fontSize: 64,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        fontFamily: 'monospace',
-                        letterSpacing: 1.5,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Edit Rest Time Trigger Pill
-                    InkWell(
-                      onTap: () => setState(() => _restSeconds += 10),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.edit_rounded, size: 14, color: Colors.white),
-                            SizedBox(width: 4),
-                            Text('Edit Rest Time', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-
-                    // Technique Cue & Form Tip Floating Tile
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.tips_and_updates_rounded, size: 18, color: Color(0xFFFFDDB7)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'FORM CUE FOR NEXT SET',
-                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white70, letterSpacing: 0.6),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  nextEx.proTip.isNotEmpty
-                                      ? nextEx.proTip
-                                      : 'Keep lower back flat against mat. Exhale on movement, control the return tempo.',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white, height: 1.3),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Primary Action Pills (+20s and Skip)
-                    Row(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
-                            child: ElevatedButton.icon(
-                              onPressed: _add20s,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white.withValues(alpha: 0.22),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                              ),
-                              icon: const Icon(Icons.more_time_rounded, size: 18),
-                              label: const Text('+20s', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
-                            ),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: KinektTheme.primaryContainer,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
-                            child: ElevatedButton.icon(
-                              onPressed: _skipRest,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF0056F6),
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                              ),
-                              icon: const Icon(Icons.skip_next_rounded, size: 20),
-                              label: const Text('Skip', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
-                            ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'NEXT ${_currentIdx + 2} / ${_exerciseList.length}',
+                          style: KinektTheme.labelSm.copyWith(
+                            color: KinektTheme.primaryContainer,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
                           ),
                         ),
                       ],
                     ),
+                  ),
+                ),
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: KinektTheme.surfaceContainerLowest
+                          .withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bolt_rounded,
+                            size: 14, color: KinektTheme.primaryContainer),
+                        const SizedBox(width: 2),
+                        Text(
+                          'Level ${nextEx.difficulty.level}',
+                          style: KinektTheme.labelSm.copyWith(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 10,
+                  right: 12,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: KinektTheme.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.videocam_rounded,
+                            size: 12, color: KinektTheme.primary),
+                        const SizedBox(width: 3),
+                        Text(
+                          'BlazePose AI Ready',
+                          style: KinektTheme.labelSm.copyWith(
+                            color: KinektTheme.primary,
+                            fontSize: 8,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              nextEx.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: KinektTheme.headlineSm.copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: () => _openExerciseHelp(nextEx),
+                            child: const Icon(Icons.info_outline_rounded,
+                                size: 16, color: KinektTheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: KinektTheme.primaryFixed,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${nextEx.id} • ${nextEx.bodyFocus.title}',
+                              style: KinektTheme.labelSm.copyWith(
+                                color: KinektTheme.primaryContainer,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              '${nextEx.maxTriggerAngle.toInt()}° ${kineticTitleCase(nextEx.triggerJoint)} Target',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: KinektTheme.bodySm.copyWith(
+                                color: KinektTheme.onSurfaceVariant,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      isHold ? '00:$target' : '× $target',
+                      style: KinektTheme.headlineMd.copyWith(
+                        color: KinektTheme.primaryContainer,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      isHold ? 'HOLD' : 'REPS',
+                      style: KinektTheme.labelSm.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontSize: 8,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ],
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _restCountdownCard(ExerciseItem nextEx, String restTimerString) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [KinektTheme.primaryContainer, KinektTheme.primary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(color: Color(0x330056F6), blurRadius: 20, offset: Offset(0, 6)),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            top: -48,
+            right: -48,
+            child: Container(
+              width: 176,
+              height: 176,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
               ),
+            ),
+          ),
+          Positioned(
+            bottom: -40,
+            left: -40,
+            child: Container(
+              width: 144,
+              height: 144,
+              decoration: BoxDecoration(
+                color: KinektTheme.primary.withValues(alpha: 0.3),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.favorite_rounded,
+                          size: 15, color: KinektTheme.secondaryFixedDim),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Recovery HR: ',
+                        style: KinektTheme.labelSm.copyWith(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                        ),
+                      ),
+                      Text(
+                        '118 bpm',
+                        style: KinektTheme.labelSm.copyWith(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 3,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.4),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Good pacing',
+                        style: KinektTheme.labelSm.copyWith(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 9,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'REST',
+                  style: KinektTheme.headlineSm.copyWith(
+                    color: KinektTheme.onPrimary.withValues(alpha: 0.8),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2.4,
+                  ),
+                ),
+                Text(
+                  restTimerString,
+                  style: KinektTheme.timerDisplay.copyWith(
+                    color: Colors.white,
+                    fontSize: 58,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                InkWell(
+                  onTap: _openRestEditor,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.edit_rounded,
+                            size: 14, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Edit Rest Time',
+                          style: KinektTheme.labelSm.copyWith(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.tips_and_updates_rounded,
+                          size: 19, color: KinektTheme.tertiaryFixed),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'FORM CUE FOR NEXT SET',
+                              style: KinektTheme.labelSm.copyWith(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 8,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              nextEx.proTip.isNotEmpty
+                                  ? kineticClean(nextEx.proTip)
+                                  : 'Keep lower back flat against mat. Exhale on curl up, hold 1s at peak.',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: KinektTheme.bodySm.copyWith(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                height: 1.35,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: FilledButton.icon(
+                          onPressed: _add20s,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white.withValues(alpha: 0.2),
+                            shape: const StadiumBorder(),
+                            elevation: 0,
+                          ),
+                          icon: const Icon(Icons.more_time_rounded, size: 19),
+                          label: Text(
+                            '+20s',
+                            style: KinektTheme.labelLg.copyWith(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _skipRest,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: KinektTheme.surfaceContainerLowest,
+                            foregroundColor: KinektTheme.primaryContainer,
+                            shape: const StadiumBorder(),
+                            elevation: 0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Skip',
+                                style: KinektTheme.labelLg.copyWith(
+                                  color: KinektTheme.primaryContainer,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.arrow_forward_rounded,
+                                  size: 18,
+                                  color: KinektTheme.primaryContainer),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _restActivationCard(ExerciseItem nextEx, List<String> muscles) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.fitness_center_rounded,
+                  size: 20, color: KinektTheme.primaryContainer),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'Target Activation',
+                  style: KinektTheme.headlineSm.copyWith(fontSize: 16),
+                ),
+              ),
+              Text(
+                'BlazePose Active Tracking',
+                style: KinektTheme.labelSm.copyWith(
+                  color: KinektTheme.onSurfaceVariant,
+                  fontSize: 8.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (int i = 0; i < muscles.length; i++)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: i == 0
+                        ? KinektTheme.primary.withValues(alpha: 0.1)
+                        : KinektTheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i == 0
+                              ? KinektTheme.primaryContainer
+                              : KinektTheme.outline,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        kineticClean(
+                          i == 0 ? '${muscles[i]} (Primary)' : muscles[i],
+                        ),
+                        style: KinektTheme.labelSm.copyWith(
+                          color: i == 0
+                              ? KinektTheme.primaryContainer
+                              : KinektTheme.onSurfaceVariant,
+                          fontSize: 8.5,
+                          fontWeight:
+                              i == 0 ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: KinektTheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: KinektTheme.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.camera_front_rounded,
+                      size: 17, color: KinektTheme.primaryContainer),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Phone Alignment',
+                        style: KinektTheme.labelMd.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        'Side-angle 45° view recommended',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KinektTheme.bodySm.copyWith(
+                          color: KinektTheme.onSurfaceVariant,
+                          fontSize: 9,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.check_circle_rounded,
+                    size: 19, color: KinektTheme.primaryContainer),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _restFooter() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        TextButton.icon(
+          onPressed: _toggleSound,
+          style: TextButton.styleFrom(
+            foregroundColor: KinektTheme.onSurfaceVariant,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
+          icon: Icon(
+            _isSoundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+            size: 17,
+          ),
+          label: Text(
+            'Coach Voice: ${_isSoundEnabled ? 'On' : 'Off'}',
+            style: KinektTheme.labelSm.copyWith(
+              color: KinektTheme.onSurfaceVariant,
+              fontSize: 10,
+            ),
+          ),
+        ),
+        TextButton.icon(
+          onPressed: _openRestPauseSheet,
+          style: TextButton.styleFrom(
+            foregroundColor: KinektTheme.onSurfaceVariant,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
+          icon: const Icon(Icons.pause_circle_rounded, size: 17),
+          label: Text(
+            'Pause Workout',
+            style: KinektTheme.labelSm.copyWith(
+              color: KinektTheme.onSurfaceVariant,
+              fontSize: 10,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openRestEditor() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        decoration: const BoxDecoration(
+          color: KinektTheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: KinektTheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('Edit Rest Time',
+                style: KinektTheme.headlineSm.copyWith(fontSize: 18)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [15, 20, 30, 45, 60].map((seconds) {
+                final selected = _restSeconds == seconds;
+                return GestureDetector(
+                  onTap: () {
+                    setState(() => _restSeconds = seconds);
+                    Navigator.of(ctx).pop();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? KinektTheme.primaryContainer
+                          : KinektTheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${seconds}s',
+                      style: KinektTheme.labelMd.copyWith(
+                        color:
+                            selected ? Colors.white : KinektTheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
           ],
         ),
       ),
     );
+  }
+
+  void _openRestPauseSheet() {
+    _timer?.cancel();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        decoration: const BoxDecoration(
+          color: KinektTheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: KinektTheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('Workout Paused',
+                style: KinektTheme.headlineSm.copyWith(fontSize: 18)),
+            const SizedBox(height: 4),
+            Text(
+              'Your rest timer is on hold. Resume when you are ready.',
+              style: KinektTheme.bodyMd.copyWith(
+                color: KinektTheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      Navigator.of(context).pop();
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: KinektTheme.onSurfaceVariant,
+                      side: BorderSide(
+                        color: KinektTheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size(0, 48),
+                    ),
+                    child: Text(
+                      'End Workout',
+                      style: KinektTheme.labelMd.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      _resumeRestTimer();
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: KinektTheme.primaryContainer,
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size(0, 48),
+                    ),
+                    child: Text(
+                      'Resume',
+                      style: KinektTheme.labelMd.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _resumeRestTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      if (_restSeconds > 1) {
+        setState(() => _restSeconds--);
+      } else {
+        _timer?.cancel();
+        _advanceToNextExercise();
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------

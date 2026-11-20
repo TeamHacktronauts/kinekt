@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/exercise_data.dart';
+import 'firestore_data_service.dart';
 
 class CompletedWorkoutRecord {
   final String id;
@@ -96,6 +98,9 @@ class FitnessDataService {
     list.insert(0, record);
     final jsonList = list.map((e) => jsonEncode(e.toJson())).toList();
     await prefs.setStringList(_keyWorkouts, jsonList);
+
+    // Asynchronously replicate to Firestore
+    unawaited(FirestoreDataService().syncWorkout(record));
   }
 
   Future<List<CompletedWorkoutRecord>> getCompletedWorkouts() async {
@@ -180,6 +185,9 @@ class FitnessDataService {
 
     final jsonList = list.map((e) => jsonEncode(e.toJson())).toList();
     await prefs.setStringList(_keyWeights, jsonList);
+
+    // Asynchronously replicate to Firestore
+    unawaited(FirestoreDataService().syncWeight(record));
   }
 
   Future<List<WeightRecord>> getWeightHistory() async {
@@ -236,6 +244,13 @@ class FitnessDataService {
 
     rawList.insert(0, jsonEncode(routineMap));
     await prefs.setStringList(_keyCustomRoutines, rawList);
+
+    // Asynchronously replicate to Firestore
+    unawaited(FirestoreDataService().syncCustomRoutine(
+      routineMap['id'] as String,
+      title,
+      exerciseIds,
+    ));
   }
 
   Future<List<WorkoutRoutine>> getCustomRoutines() async {
@@ -291,6 +306,9 @@ class FitnessDataService {
     }).toList();
 
     await prefs.setStringList(_keyCustomRoutines, updated);
+
+    // Asynchronously remove from Firestore
+    unawaited(FirestoreDataService().deleteCustomRoutine(id));
   }
 
   // ---------------------------------------------------------------------------

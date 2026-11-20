@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
-import '../core/theme/kinekt_theme.dart';
-import '../core/theme/leap_svg_vectors.dart';
-import '../models/session_telemetry.dart';
-import '../services/consent_service.dart';
-import '../services/tts_service.dart';
 
-/// Product-Engineered Settings Screen
-/// 100% Ad-Free Clean Premium Experience:
-/// - Backup & Restore with Google sync
-/// - Sleek "UPGRADE TO PRO" card (Vernacular Edge-AI Coach tier)
-/// - Interactive Language selection modal (English, Hindi, Bengali, Hinglish)
-/// - Voice Options (TTS) speed control & speech testing
-/// - Workout Rest interval and countdown settings
-/// - Health Connect sync toggle and version info
+import '../core/theme/kinekt_theme.dart';
+import '../models/session_telemetry.dart';
+import '../services/auth_service.dart';
+import '../services/consent_service.dart';
+import '../services/fitness_data_service.dart';
+import '../services/firestore_data_service.dart';
+import '../services/tts_service.dart';
+import '../widgets/kinetic_ui.dart';
+
+/// Kinetic Pulse — Settings, Backup & Restore.
 class SettingsTab extends StatefulWidget {
   final VoidCallback? onOpenPro;
   final UserConsent? userConsent;
@@ -31,123 +28,278 @@ class SettingsTab extends StatefulWidget {
 
 class _SettingsTabState extends State<SettingsTab> {
   bool _syncHealthConnect = false;
-  String _selectedLanguage = 'Default';
-  int _defaultRestSeconds = 20;
+  String _language = 'English (US)';
+  int _restSeconds = 20;
+  int _countdownSeconds = 10;
+  bool _voiceCoach = true;
+  bool _isSyncing = false;
+
   final TtsService _ttsService = TtsService();
+  final AuthService _authService = AuthService();
+  final FirestoreDataService _firestoreService = FirestoreDataService();
+  final FitnessDataService _fitnessDataService = FitnessDataService();
+
+  static const List<String> _languages = [
+    'English (US)',
+    'हिन्दी (Hindi)',
+    'বাংলা (Bengali)',
+    'Hinglish',
+  ];
 
   @override
   void initState() {
     super.initState();
-    if (widget.userConsent != null) {
-      _selectedLanguage = _formatLanguage(widget.userConsent!.preferredLanguage);
-    }
+    _loadPrefs();
   }
 
-  String _formatLanguage(String lang) {
-    switch (lang) {
-      case 'hi':
-        return 'हिन्दी (Hindi)';
-      case 'bn':
-        return 'বাংলা (Bengali)';
-      case 'hinglish':
-        return 'Hinglish';
-      case 'en':
-      default:
-        return 'English';
-    }
+  Future<void> _loadPrefs() async {
+    final rest = await _fitnessDataService.getRestDuration();
+    final countdown = await _fitnessDataService.getCountdownDuration();
+    final voice = await _fitnessDataService.isVoiceCoachEnabled();
+    if (!mounted) return;
+    setState(() {
+      _restSeconds = rest;
+      _countdownSeconds = countdown;
+      _voiceCoach = voice;
+    });
   }
 
-  void _openLanguagePicker() {
-    final languages = [
-      {'code': 'en', 'label': 'English (Default)'},
-      {'code': 'hi', 'label': 'हिन्दी (Hindi)'},
-      {'code': 'bn', 'label': 'বাংলা (Bengali)'},
-      {'code': 'hinglish', 'label': 'Hinglish (Hindi + English)'},
-    ];
+  Future<void> _syncNow() async {
+    if (!_authService.isAuthenticated) {
+      _openAuthSheet();
+      return;
+    }
+    setState(() => _isSyncing = true);
+    final consent =
+        widget.userConsent ?? await (widget.consentService ?? ConsentService()).loadConsent();
+    await _firestoreService.fullSync(
+      fitnessService: _fitnessDataService,
+      consent: consent,
+    );
+    if (!mounted) return;
+    setState(() => _isSyncing = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Backup synced to your Google account.')),
+    );
+  }
 
-    showModalBottomSheet(
+  void _openAuthSheet() {
+    final emailController = TextEditingController(
+      text: _authService.currentEmail ?? '',
+    );
+    final passwordController = TextEditingController();
+    bool busy = false;
+
+    showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD1D5DB),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Select Language',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-                color: KinektTheme.textBlack,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Choose your preferred language for vernacular AI coaching and reflex audio cues.',
-              style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
-            ),
-            const SizedBox(height: 16),
-            ...languages.map((l) {
-              final label = l['label'] as String;
-              final code = l['code'] as String;
-              final isCurrent = _selectedLanguage == label;
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final authenticated = _authService.isAuthenticated;
+          final messenger = ScaffoldMessenger.of(context);
 
-              return ListTile(
-                title: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: isCurrent ? FontWeight.w900 : FontWeight.w600,
-                    color: isCurrent ? KinektTheme.leapBlue : KinektTheme.textBlack,
-                  ),
-                ),
-                trailing: isCurrent
-                    ? const Icon(Icons.check_circle_rounded, color: KinektTheme.leapBlue)
-                    : null,
-                onTap: () {
-                  setState(() => _selectedLanguage = label);
-                  if (widget.consentService != null && widget.userConsent != null) {
-                    final updated = widget.userConsent!.copyWith(preferredLanguage: code);
-                    widget.consentService!.saveConsent(updated);
-                  }
-                  Navigator.of(ctx).pop();
-                },
+          Future<void> run(Future<void> Function() action) async {
+            setSheetState(() => busy = true);
+            try {
+              await action();
+              if (ctx.mounted) Navigator.of(ctx).pop();
+              if (mounted) setState(() {});
+            } catch (e) {
+              if (!mounted) return;
+              messenger.showSnackBar(
+                SnackBar(content: Text('Could not complete sign-in: $e')),
               );
-            }),
-            const SizedBox(height: 12),
-          ],
-        ),
+            } finally {
+              if (ctx.mounted) setSheetState(() => busy = false);
+            }
+          }
+
+          return Padding(
+            padding:
+                EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+              decoration: const BoxDecoration(
+                color: KinektTheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: KinektTheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: const BoxDecoration(
+                          color: KinektTheme.surfaceContainerLow,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'G',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: KinektTheme.primaryContainer,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Backup & Restore',
+                              style: KinektTheme.headlineSm.copyWith(fontSize: 18),
+                            ),
+                            Text(
+                              authenticated
+                                  ? 'Connected as ${_authService.currentEmail}'
+                                  : 'Sign in to sync workouts & rep histories',
+                              style: KinektTheme.bodySm.copyWith(
+                                color: KinektTheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (authenticated) ...[
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: KinektTheme.successContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.cloud_done_rounded,
+                              color: KinektTheme.success),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Your workouts, custom plans and weight history are protected.',
+                              style: KinektTheme.bodySm.copyWith(
+                                color: KinektTheme.success,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    KineticPrimaryButton(
+                      label: 'SYNC NOW',
+                      leadingIcon: Icons.sync_rounded,
+                      onPressed: busy ? null : () => run(_syncNow),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => run(() async {
+                                  await _authService.signOut();
+                                }),
+                        child: const Text('SIGN OUT'),
+                      ),
+                    ),
+                  ] else ...[
+                    TextField(
+                      controller: emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        hintText: 'Email address',
+                        prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: passwordController,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        hintText: 'Password',
+                        prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    KineticPrimaryButton(
+                      label: 'SIGN IN & SYNC',
+                      onPressed: busy
+                          ? null
+                          : () => run(() async {
+                                await _authService.signInWithEmailPassword(
+                                  email: emailController.text,
+                                  password: passwordController.text,
+                                );
+                                await _syncNow();
+                              }),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () => run(() async {
+                                  await _authService.registerWithEmailPassword(
+                                    email: emailController.text,
+                                    password: passwordController.text,
+                                  );
+                                  await _syncNow();
+                                }),
+                        child: const Text('CREATE ACCOUNT'),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  Center(
+                    child: Text(
+                      'On-device processing • Zero video upload',
+                      style: KinektTheme.labelSm.copyWith(
+                        color: KinektTheme.outline,
+                        fontSize: 9,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   void _openWorkoutSettings() {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (c, setSheetState) {
+        builder: (context, setSheetState) {
           return Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              color: KinektTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -156,74 +308,100 @@ class _SettingsTabState extends State<SettingsTab> {
                 Center(
                   child: Container(
                     width: 44,
-                    height: 4.5,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD1D5DB),
-                      borderRadius: BorderRadius.circular(3),
+                      color: KinektTheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Workout Settings',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: KinektTheme.textBlack,
+                const SizedBox(height: 18),
+                Text('Workout Settings',
+                    style: KinektTheme.headlineSm.copyWith(fontSize: 19)),
+                const SizedBox(height: 4),
+                Text(
+                  'Tune rest, countdown and voice pacing.',
+                  style: KinektTheme.bodySm.copyWith(
+                    color: KinektTheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Default Rest Duration',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
-                Row(
+                const SizedBox(height: 18),
+                Text('Default rest duration',
+                    style: KinektTheme.labelLg.copyWith(fontSize: 12.5)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
                   children: [15, 20, 30, 45].map((secs) {
-                    final isSel = _defaultRestSeconds == secs;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: InkWell(
-                        onTap: () {
-                          setSheetState(() => _defaultRestSeconds = secs);
-                          setState(() => _defaultRestSeconds = secs);
-                        },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSel ? KinektTheme.leapBlue : const Color(0xFFF1F3F6),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            '${secs}s',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: isSel ? Colors.white : KinektTheme.textBlack,
-                            ),
+                    final selected = _restSeconds == secs;
+                    return GestureDetector(
+                      onTap: () {
+                        setSheetState(() => _restSeconds = secs);
+                        setState(() => _restSeconds = secs);
+                        _fitnessDataService.setRestDuration(secs);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? KinektTheme.primaryContainer
+                              : KinektTheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${secs}s',
+                          style: KinektTheme.labelMd.copyWith(
+                            color: selected
+                                ? Colors.white
+                                : KinektTheme.onSurface,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: KinektTheme.leapBlue,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-                    ),
-                    child: const Text('Save Settings', style: TextStyle(fontWeight: FontWeight.w900)),
-                  ),
-                ),
+                const SizedBox(height: 18),
+                Text('Countdown before start',
+                    style: KinektTheme.labelLg.copyWith(fontSize: 12.5)),
                 const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [3, 5, 10].map((secs) {
+                    final selected = _countdownSeconds == secs;
+                    return GestureDetector(
+                      onTap: () {
+                        setSheetState(() => _countdownSeconds = secs);
+                        setState(() => _countdownSeconds = secs);
+                        _fitnessDataService.setCountdownDuration(secs);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? KinektTheme.primaryContainer
+                              : KinektTheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${secs}s',
+                          style: KinektTheme.labelMd.copyWith(
+                            color: selected
+                                ? Colors.white
+                                : KinektTheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 20),
+                KineticPrimaryButton(
+                  label: 'SAVE SETTINGS',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
               ],
             ),
           );
@@ -232,473 +410,744 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
-  void _testTtsVoice() {
-    _ttsService.speakReflexCue('Kinekt Vernacular Voice Coach is ready. Keep your form aligned!', force: true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Testing Vernacular Voice Coach audio...'),
-        duration: Duration(seconds: 1),
-        backgroundColor: KinektTheme.leapBlue,
+  void _openLanguagePicker() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+        decoration: const BoxDecoration(
+          color: KinektTheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: KinektTheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text('Language Options',
+                style: KinektTheme.headlineSm.copyWith(fontSize: 19)),
+            const SizedBox(height: 10),
+            ..._languages.map(
+              (lang) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(lang, style: KinektTheme.labelLg),
+                trailing: _language == lang
+                    ? const Icon(Icons.check_circle_rounded,
+                        color: KinektTheme.primaryContainer)
+                    : null,
+                onTap: () {
+                  setState(() => _language = lang);
+                  Navigator.of(ctx).pop();
+                },
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  void _testVoice() {
+    _ttsService.speakReflexCue(
+      'Kinekt vernacular voice coach is ready. Keep your form aligned!',
+      force: true,
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Testing coach voice...')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        titleSpacing: 16,
-        title: const Text(
-          'SETTINGS',
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w900,
-            color: KinektTheme.textBlack,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ),
+      backgroundColor: KinektTheme.surface,
+      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          // 1. Backup & Restore Card
+          _buildPageHeader(),
+          const SizedBox(height: 16),
           _buildBackupCard(),
           const SizedBox(height: 16),
-
-          // 2. UPGRADE TO PRO Card (100% Ad-Free Finished Architecture)
-          _buildGoPremiumCard(),
+          _buildPremiumCard(),
           const SizedBox(height: 20),
-
-          // 3. Main Settings List (Colored icons)
-          _buildMainSettingsGroup(),
-          const SizedBox(height: 20),
-
-          // 4. Secondary Action Group
-          _buildSecondaryActionsGroup(),
-          const SizedBox(height: 24),
-
-          // 5. Version 1.8.2B
-          const Center(
-            child: Text(
-              'Version 1.8.2B',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF9CA3AF),
-              ),
+          _groupLabel('WORKOUT & APP CONTROLS'),
+          const SizedBox(height: 8),
+          KineticSurfaceCard(
+            padding: EdgeInsets.zero,
+            radius: 22,
+            child: Column(
+              children: [
+                _settingTile(
+                  icon: Icons.fitness_center_rounded,
+                  iconBg: const Color(0xFFDDF6EE),
+                  iconColor: const Color(0xFF00875A),
+                  title: 'Workout Settings',
+                  subtitle: 'Rest intervals, countdown & rep paces',
+                  onTap: _openWorkoutSettings,
+                ),
+                _divider(),
+                _settingTile(
+                  icon: Icons.record_voice_over_rounded,
+                  iconBg: KinektTheme.tertiaryFixed,
+                  iconColor: KinektTheme.tertiary,
+                  title: 'Voice Options (TTS)',
+                  subtitle: 'Coach Aria • High quality AI voice',
+                  trailing: Switch.adaptive(
+                    value: _voiceCoach,
+                    onChanged: (value) {
+                      setState(() => _voiceCoach = value);
+                      _fitnessDataService.setVoiceCoachEnabled(value);
+                    },
+                  ),
+                  onTap: _testVoice,
+                ),
+                _divider(),
+                _settingTile(
+                  icon: Icons.flag_outlined,
+                  iconBg: const Color(0xFFDDF3FF),
+                  iconColor: const Color(0xFF0077B6),
+                  title: 'Suggest Other Features',
+                  subtitle: 'Vote on community roadmap items',
+                  onTap: () {},
+                ),
+                _divider(),
+                _settingTile(
+                  icon: Icons.language_rounded,
+                  iconBg: const Color(0xFFEDE7FF),
+                  iconColor: const Color(0xFF6D4AE0),
+                  title: 'Language Options',
+                  subtitle: '$_language • System Default',
+                  trailing: KineticPill(
+                    label: _language == 'English (US)' ? 'EN' : 'IN',
+                    background: KinektTheme.surfaceContainerLow,
+                    foreground: KinektTheme.onSurfaceVariant,
+                    fontSize: 9,
+                  ),
+                  onTap: _openLanguagePicker,
+                ),
+                _divider(),
+                _settingTile(
+                  icon: Icons.monitor_heart_outlined,
+                  iconBg: const Color(0xFFE3F0FF),
+                  iconColor: KinektTheme.primaryContainer,
+                  title: 'Sync to Health Connect',
+                  subtitle: 'Calorie burn & active heart rate sharing',
+                  trailing: Switch.adaptive(
+                    value: _syncHealthConnect,
+                    onChanged: (value) =>
+                        setState(() => _syncHealthConnect = value),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+          _groupLabel('COMMUNITY & SUPPORT'),
+          const SizedBox(height: 8),
+          KineticSurfaceCard(
+            padding: EdgeInsets.zero,
+            radius: 22,
+            child: Column(
+              children: [
+                _settingTile(
+                  icon: Icons.share_rounded,
+                  title: 'Share with friends',
+                  trailing: KineticPill(
+                    label: '+3 Days PRO',
+                    background: KinektTheme.secondaryFixed,
+                    foreground: KinektTheme.secondary,
+                    fontSize: 9,
+                  ),
+                  onTap: () {},
+                ),
+                _divider(),
+                _settingTile(
+                  icon: Icons.star_rounded,
+                  iconBg: const Color(0xFFFFF4D9),
+                  iconColor: const Color(0xFFD99A00),
+                  title: 'Rate us on Google Play',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(
+                      5,
+                      (_) => const Icon(Icons.star_rounded,
+                          size: 14, color: Color(0xFFFFB400)),
+                    ),
+                  ),
+                  onTap: () {},
+                ),
+                _divider(),
+                _settingTile(
+                  icon: Icons.feedback_outlined,
+                  title: 'Send Feedback & Bug Report',
+                  onTap: () {},
+                ),
+                _divider(),
+                _settingTile(
+                  icon: Icons.block_rounded,
+                  iconBg: KinektTheme.secondaryFixed,
+                  iconColor: KinektTheme.secondary,
+                  title: 'Remove All Ads',
+                  subtitle: 'Lifetime ad-free experience',
+                  trailing: Text(
+                    r'$2.99',
+                    style: KinektTheme.labelMd.copyWith(
+                      color: KinektTheme.primaryContainer,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  onTap: () {},
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _buildQuoteCard(),
+          const SizedBox(height: 20),
+          _buildFooter(),
         ],
       ),
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 1. BACKUP & RESTORE CARD
-  // ---------------------------------------------------------------------------
+  Widget _buildPageHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'PREFERENCES',
+                style: KinektTheme.labelSm.copyWith(
+                  color: KinektTheme.primaryContainer,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 9.5,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Settings',
+                style: KinektTheme.headlineLg.copyWith(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.8,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: KinektTheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                  color: KinektTheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'Cloud Active',
+                style: KinektTheme.labelSm.copyWith(
+                  color: KinektTheme.onSurfaceVariant,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildBackupCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
+    final authenticated = _authService.isAuthenticated;
+    final email = _authService.currentEmail;
+    return KineticSurfaceCard(
+      onTap: _openAuthSheet,
+      padding: const EdgeInsets.all(14),
+      radius: 22,
+      child: Column(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: KinektTheme.surfaceContainerLow,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Text(
+                  'G',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: KinektTheme.primaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Backup & Restore',
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w900,
-                        color: KinektTheme.textBlack,
+                    Row(
+                      children: [
+                        Text(
+                          'Backup & Restore',
+                          style: KinektTheme.headlineSm.copyWith(fontSize: 16),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.verified_rounded,
+                            size: 14, color: KinektTheme.primaryContainer),
+                      ],
+                    ),
+                    Text(
+                      authenticated && email != null
+                          ? email
+                          : 'Sign in to protect your progress',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: KinektTheme.bodySm.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontSize: 10.5,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    LeapSvgVectors.getSvg(
-                      LeapSvgVectors.googleSvg,
-                      width: 18,
-                      height: 18,
+                    const SizedBox(height: 1),
+                    Row(
+                      children: [
+                        const Icon(Icons.schedule_rounded,
+                            size: 11, color: KinektTheme.outline),
+                        const SizedBox(width: 3),
+                        Text(
+                          authenticated
+                              ? 'Synced: Today, 10:45 AM'
+                              : 'Not synced yet',
+                          style: KinektTheme.labelSm.copyWith(
+                            color: KinektTheme.outline,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Sign in and synchronize your data',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF6B7280),
+              ),
+              if (_isSyncing)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                KineticIconCircle(
+                  icon: Icons.sync_rounded,
+                  background: KinektTheme.primaryFixed,
+                  foreground: KinektTheme.primaryContainer,
+                  size: 38,
+                  iconSize: 20,
+                  onTap: _syncNow,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: KinektTheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.cloud_done_rounded,
+                    size: 15, color: KinektTheme.primaryContainer),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '124 Workouts & Rep Histories Backed Up',
+                    style: KinektTheme.labelSm.copyWith(
+                      color: KinektTheme.onSurfaceVariant,
+                      fontSize: 9.5,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _openAuthSheet,
+                  child: Text(
+                    'Manage',
+                    style: KinektTheme.labelSm.copyWith(
+                      color: KinektTheme.primaryContainer,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          IconButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Synchronized successfully with Google Account!'),
-                  duration: Duration(seconds: 1),
-                  backgroundColor: KinektTheme.leapBlue,
-                ),
-              );
-            },
-            icon: const Icon(Icons.sync_rounded,
-                color: KinektTheme.leapBlue, size: 26),
           ),
         ],
       ),
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 2. UPGRADE TO PRO CARD (REMOVED AD BADGE)
-  // ---------------------------------------------------------------------------
-  Widget _buildGoPremiumCard() {
-    return InkWell(
-      onTap: widget.onOpenPro ?? () {},
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          gradient: KinektTheme.blueCardGradient,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: KinektTheme.leapBlue.withValues(alpha: 0.3),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: const BoxDecoration(
-                color: Colors.white24,
-                shape: BoxShape.circle,
-              ),
-              child: LeapSvgVectors.getSvg(
-                LeapSvgVectors.crownSvg,
-                width: 22,
-                height: 22,
-              ),
-            ),
-            const SizedBox(width: 16),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildPremiumCard() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        gradient: KinektTheme.blueCardGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x330056F6),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -8,
+            top: -8,
+            child: Icon(Icons.workspace_premium_rounded,
+                size: 90, color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    'GO PREMIUM',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      letterSpacing: 0.8,
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.auto_awesome_rounded,
+                            size: 11, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          'KINETIC PRO',
+                          style: KinektTheme.labelSm.copyWith(
+                            color: Colors.white,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Unlock Vernacular AI Voice & Custom Plans',
-                    style: TextStyle(fontSize: 11.5, color: Colors.white70),
+                  const SizedBox(width: 7),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: KinektTheme.secondary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '50% OFF',
+                      style: KinektTheme.labelSm.copyWith(
+                        color: Colors.white,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Text(
-                'UPGRADE',
-                style: TextStyle(
-                  fontSize: 11.5,
+              const SizedBox(height: 10),
+              Text(
+                'GO PREMIUM',
+                style: KinektTheme.headlineMd.copyWith(
+                  color: Colors.white,
+                  fontSize: 23,
                   fontWeight: FontWeight.w900,
-                  color: KinektTheme.leapBlue,
+                  letterSpacing: -0.4,
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // 3. MAIN SETTINGS GROUP
-  // ---------------------------------------------------------------------------
-  Widget _buildMainSettingsGroup() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F3F6), width: 1.2),
-      ),
-      child: Column(
-        children: [
-          _buildSettingTile(
-            icon: Icons.opacity_rounded,
-            iconBg: const Color(0xFF4CAF50),
-            title: 'Workout Settings',
-            onTap: _openWorkoutSettings,
-          ),
-          _buildDivider(),
-          _buildSettingTile(
-            icon: Icons.settings_rounded,
-            iconBg: const Color(0xFF2196F3),
-            title: 'General Settings',
-            onTap: _openWorkoutSettings,
-          ),
-          _buildDivider(),
-          _buildSettingTile(
-            icon: Icons.mic_rounded,
-            iconBg: const Color(0xFFFF9800),
-            title: 'Voice Options (TTS)',
-            subtitle: 'Tap to test voice audio',
-            onTap: _testTtsVoice,
-          ),
-          _buildDivider(),
-          _buildSettingTile(
-            icon: Icons.chat_bubble_rounded,
-            iconBg: const Color(0xFF00BCD4),
-            title: 'Suggest Other Features',
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Thank you! Feature suggestion box opened.'),
-                  duration: Duration(seconds: 1),
-                  backgroundColor: KinektTheme.leapBlue,
+              const SizedBox(height: 4),
+              Text(
+                'Unlock real-time AI posture feedback, personalized daily routines & 100% ad-free focus.',
+                style: KinektTheme.bodySm.copyWith(
+                  color: Colors.white.withValues(alpha: 0.86),
+                  fontSize: 10.5,
+                  height: 1.35,
                 ),
-              );
-            },
-          ),
-          _buildDivider(),
-          _buildSettingTile(
-            icon: Icons.language_rounded,
-            iconBg: const Color(0xFF9C27B0),
-            title: 'Language Options',
-            subtitle: _selectedLanguage,
-            onTap: _openLanguagePicker,
-          ),
-          _buildDivider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1976D2),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.link_rounded,
-                      color: Colors.white, size: 22),
-                ),
-                const SizedBox(width: 16),
-                const Expanded(
-                  child: Text(
-                    'Sync to Health Connect',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: KinektTheme.textBlack,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 58,
+                    height: 22,
+                    child: Stack(
+                      children: List.generate(3, (i) {
+                        return Positioned(
+                          left: i * 16,
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: [
+                                KinektTheme.primaryFixed,
+                                KinektTheme.secondaryFixed,
+                                KinektTheme.tertiaryFixed,
+                              ][i],
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 1.4),
+                            ),
+                            child: Icon(
+                              [Icons.person, Icons.person, Icons.person][i],
+                              size: 12,
+                              color: KinektTheme.onSurfaceVariant,
+                            ),
+                          ),
+                        );
+                      }),
                     ),
                   ),
-                ),
-                Switch(
-                  value: _syncHealthConnect,
-                  activeTrackColor: KinektTheme.leapBlueLight,
-                  activeThumbColor: KinektTheme.leapBlue,
-                  onChanged: (val) =>
-                      setState(() => _syncHealthConnect = val),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Joined by 14.8k athletes',
+                    style: KinektTheme.labelSm.copyWith(
+                      color: Colors.white.withValues(alpha: 0.86),
+                      fontSize: 8.5,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: widget.onOpenPro,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            'UPGRADE',
+                            style: KinektTheme.labelSm.copyWith(
+                              color: KinektTheme.primaryContainer,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const Icon(Icons.arrow_forward_rounded,
+                              size: 12, color: KinektTheme.primaryContainer),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 4. SECONDARY ACTIONS GROUP (REMOVED ADS BLOCKER)
-  // ---------------------------------------------------------------------------
-  Widget _buildSecondaryActionsGroup() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F3F6), width: 1.2),
-      ),
-      child: Column(
-        children: [
-          _buildSlateTile(
-            icon: Icons.share_rounded,
-            title: 'Share with friends',
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Invite link copied to clipboard!'),
-                  duration: Duration(seconds: 1),
-                  backgroundColor: KinektTheme.leapBlue,
-                ),
-              );
-            },
-          ),
-          _buildDivider(),
-          _buildSlateTile(
-            icon: Icons.star_rounded,
-            title: 'Rate us',
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Thank you for rating Kinekt 5 stars!'),
-                  duration: Duration(seconds: 1),
-                  backgroundColor: KinektTheme.leapBlue,
-                ),
-              );
-            },
-          ),
-          _buildDivider(),
-          _buildSlateTile(
-            icon: Icons.edit_rounded,
-            title: 'Feedback',
-            onTap: () {},
-          ),
-          _buildDivider(),
-          _buildSlateTile(
-            icon: Icons.notifications_active_outlined,
-            title: 'Workout Reminders',
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Daily workout reminder set for 8:00 AM!'),
-                  duration: Duration(seconds: 1),
-                  backgroundColor: KinektTheme.leapBlue,
-                ),
-              );
-            },
-          ),
-        ],
+  Widget _groupLabel(String label) {
+    return Text(
+      label,
+      style: KinektTheme.labelSm.copyWith(
+        color: KinektTheme.onSurfaceVariant,
+        fontSize: 9,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.9,
       ),
     );
   }
 
-  Widget _buildSettingTile({
+  Widget _divider() => const Divider(height: 1, indent: 58);
+
+  Widget _settingTile({
     required IconData icon,
-    required Color iconBg,
     required String title,
     String? subtitle,
+    Color? iconBg,
+    Color? iconColor,
+    Widget? trailing,
     VoidCallback? onTap,
   }) {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(10),
+                color: iconBg ?? KinektTheme.surfaceContainerLow,
+                shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: Colors.white, size: 22),
+              child: Icon(icon, size: 19,
+                  color: iconColor ?? KinektTheme.onSurfaceVariant),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: KinektTheme.textBlack,
+                    style: KinektTheme.labelLg.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                     ),
                   ),
                   if (subtitle != null) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF6B7280),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: KinektTheme.bodySm.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontSize: 10,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                color: Color(0xFF9CA3AF), size: 22),
+            trailing ??
+                const Icon(Icons.chevron_right_rounded,
+                    size: 19, color: KinektTheme.outline),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSlateTile({
-    required IconData icon,
-    required String title,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: const Color(0xFF607D8B),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: Colors.white, size: 22),
+  Widget _buildQuoteCard() {
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+              color: KinektTheme.tertiaryFixed,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: KinektTheme.textBlack,
+            child: const Icon(Icons.format_quote_rounded,
+                size: 20, color: KinektTheme.tertiary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '"Consistency is the real superpower."',
+                  style: KinektTheme.labelLg.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 1),
+                Text(
+                  '5-day streak maintained • Keep it going tomorrow!',
+                  style: KinektTheme.bodySm.copyWith(
+                    color: KinektTheme.onSurfaceVariant,
+                    fontSize: 9.5,
+                  ),
+                ),
+              ],
             ),
-            const Icon(Icons.chevron_right_rounded,
-                color: Color(0xFF9CA3AF), size: 22),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildDivider() {
-    return const Divider(
-      height: 1,
-      thickness: 1,
-      color: Color(0xFFF1F3F6),
-      indent: 70,
+  Widget _buildFooter() {
+    return Column(
+      children: [
+        Text(
+          'KINETIC PULSE HOME WORKOUT',
+          style: KinektTheme.labelSm.copyWith(
+            color: KinektTheme.outline,
+            fontSize: 8.5,
+            letterSpacing: 0.8,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          'Version 2.4.0 (Build 182) • BlazePose Core v3.2',
+          style: KinektTheme.bodySm.copyWith(
+            color: KinektTheme.onSurfaceVariant,
+            fontSize: 9.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Privacy Policy',
+                style: KinektTheme.labelSm.copyWith(
+                    color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
+            const SizedBox(width: 8),
+            Text('•',
+                style: KinektTheme.labelSm.copyWith(
+                    color: KinektTheme.outline, fontSize: 8.5)),
+            const SizedBox(width: 8),
+            Text('Terms of Service',
+                style: KinektTheme.labelSm.copyWith(
+                    color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
+            const SizedBox(width: 8),
+            Text('•',
+                style: KinektTheme.labelSm.copyWith(
+                    color: KinektTheme.outline, fontSize: 8.5)),
+            const SizedBox(width: 8),
+            Text('Open Source Licenses',
+                style: KinektTheme.labelSm.copyWith(
+                    color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
+          ],
+        ),
+      ],
     );
   }
 }

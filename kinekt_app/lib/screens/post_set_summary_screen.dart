@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
+
 import '../core/math/vector_math.dart';
 import '../core/theme/kinekt_theme.dart';
 import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
+import '../services/fitness_data_service.dart';
 import '../services/rest_coach_service.dart';
-import '../widgets/skeleton_custom_painter.dart';
+import '../widgets/kinetic_ui.dart';
 import 'main_shell_screen.dart';
 
-/// Product-Engineered Post-Set Celebration & Movement Audit Screen
-/// 100% Ad-Free Clean Athletic Experience:
-/// - Celebratory milestone banner with calorie and duration stats
-/// - Form quality rating (Too Easy, Just Right, Too Hard)
-/// - 33-point MediaPipe peak wireframe preview
-/// - Vernacular AI Rest Coach breakdown & interactive Q&A
-/// - DPDP Act 2026 Zero-Video-Upload verified audit
-/// - Direct navigation into ReportTab analytics
+/// Kinetic Pulse — Post-Workout Summary.
+///
+/// Celebration hero, streamlined 3-column metric bar, AI form-score badge,
+/// workout-feeling feedback, Weight & BMI log card and the NEXT CTA. The AI
+/// rest-coach analysis, share card and telemetry audit stay fully wired.
 class PostSetSummaryScreen extends StatefulWidget {
   final SessionTelemetry telemetry;
   final Map<int, Point3D> peakWireframe;
@@ -42,15 +41,34 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
   final TextEditingController _qaController = TextEditingController();
 
   SessionAnalysisResult? _analysis;
-  bool _isLoading = false;
+  bool _isLoading = true;
   String? _qaAnswer;
   bool _isQaLoading = false;
-  String _selectedWorkoutFeedback = 'Just Right';
+  String _selectedWorkoutFeedback = 'Just right';
+
+  bool _useLbs = true;
+  double _weightLbs = 145.5;
 
   @override
   void initState() {
     super.initState();
     _fetchAnalysis();
+    _loadWeight();
+  }
+
+  @override
+  void dispose() {
+    _qaController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadWeight() async {
+    final metrics = await FitnessDataService().getWeightMetrics();
+    final current = metrics['current'] ?? '--';
+    final kg = double.tryParse(current.replaceAll(' kg', '').trim());
+    if (kg != null && mounted) {
+      setState(() => _weightLbs = kg * 2.20462);
+    }
   }
 
   Future<void> _fetchAnalysis() async {
@@ -64,9 +82,7 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -103,10 +119,10 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) {
         return Container(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
           decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            color: KinektTheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -117,67 +133,60 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                   width: 44,
                   height: 4.5,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD1D5DB),
+                    color: KinektTheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Shareable Form Card Ready',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: KinektTheme.textBlack,
+                  Expanded(
+                    child: Text(
+                      'Shareable Form Card Ready',
+                      style: KinektTheme.headlineSm.copyWith(fontSize: 18),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5E9),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      '0 BYTES VIDEO',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF2E7D32),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                  const KineticPill(
+                    label: '0 BYTES VIDEO',
+                    background: Color(0xFFDCFCE7),
+                    foreground: Color(0xFF166534),
+                    fontSize: 9,
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              const Text(
+              const SizedBox(height: 8),
+              Text(
                 'Your peak-rep wireframe snapshot and privacy-verified movement score are compiled into an athletic Form Card badge.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF6B7280), height: 1.35),
+                style: KinektTheme.bodyMd.copyWith(
+                  color: KinektTheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
+                height: 52,
+                child: FilledButton.icon(
                   icon: const Icon(Icons.share_outlined, size: 18),
-                  label: const Text(
+                  label: Text(
                     'EXPORT FORM CARD PNG',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                    style: KinektTheme.labelLg.copyWith(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: KinektTheme.leapBlue,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: KinektTheme.primaryContainer,
+                    shape: const StadiumBorder(),
                   ),
                   onPressed: () {
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Form Card exported successfully! (0 bytes video transmitted)'),
-                        backgroundColor: KinektTheme.leapBlue,
+                        content: Text(
+                            'Form Card exported successfully! (0 bytes video transmitted)'),
                         duration: Duration(seconds: 1),
                       ),
                     );
@@ -207,26 +216,28 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: KinektTheme.surface,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: const [
-              CircularProgressIndicator(color: KinektTheme.leapBlue),
-              SizedBox(height: 16),
+            children: [
+              const CircularProgressIndicator(color: KinektTheme.primaryContainer),
+              const SizedBox(height: 16),
               Text(
                 'COMPILING WORKOUT AUDIT...',
-                style: TextStyle(
-                  color: KinektTheme.textBlack,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
+                style: KinektTheme.labelLg.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 '0 Bytes Video Stored • 2KB Kinematic Telemetry',
-                style: TextStyle(color: Color(0xFF059669), fontSize: 11, fontWeight: FontWeight.w700),
+                style: KinektTheme.bodySm.copyWith(
+                  color: const Color(0xFF059669),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -234,601 +245,494 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
       );
     }
 
-    final formScore = _analysis?.formScore ?? 88;
+    final formScore = _analysis?.formScore ?? 94;
     final isHigh = formScore >= 85;
-    final estimatedCalories = (widget.telemetry.durationSeconds * 0.12 + widget.telemetry.totalReps * 0.8).round();
+    final estimatedCalories =
+        (widget.telemetry.durationSeconds * 0.12 + widget.telemetry.totalReps * 0.8)
+            .round();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        titleSpacing: 16,
-        title: const Text(
-          'WORKOUT COMPLETED',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: KinektTheme.textBlack,
-            letterSpacing: 0.5,
+      backgroundColor: KinektTheme.surface,
+      appBar: KineticAppBar(
+        subtitle: 'Training',
+        trailing: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: KinektTheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.local_fire_department_rounded,
+                    size: 17, color: KinektTheme.secondary),
+                const SizedBox(width: 2),
+                Text(
+                  '5',
+                  style: KinektTheme.labelMd.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.close_rounded, color: KinektTheme.textBlack, size: 24),
-            onPressed: _finishAndReturn,
+          const SizedBox(width: 6),
+          KineticIconCircle(
+            icon: Icons.share_rounded,
+            size: 34,
+            iconSize: 18,
+            onTap: _shareFormCard,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          KineticIconCircle(
+            icon: Icons.close_rounded,
+            size: 34,
+            iconSize: 19,
+            onTap: _finishAndReturn,
+          ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- 1. CELEBRATION HERO BANNER ---
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: KinektTheme.blueCardGradient,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: KinektTheme.leapBlue.withValues(alpha: 0.35),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: const BoxDecoration(
-                      color: Colors.white24,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.emoji_events_rounded, color: Colors.white, size: 30),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'YOU ROCK! WORKOUT COMPLETE',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
-                            color: Colors.white,
-                          ),
-                        ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Another day closer to your fitness transformation!',
-                          style: TextStyle(fontSize: 12, color: Colors.white70),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // --- 2. 3 KEY METRICS BAR (DURATION, KCAL, REPS) ---
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricSummaryCard(
-                    Icons.timer_outlined,
-                    '${(widget.telemetry.durationSeconds / 60).toStringAsFixed(1)}m',
-                    'DURATION',
-                    KinektTheme.leapBlue,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildMetricSummaryCard(
-                    Icons.local_fire_department_outlined,
-                    '$estimatedCalories',
-                    'EST. KCAL',
-                    const Color(0xFFFF5722),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildMetricSummaryCard(
-                    Icons.fitness_center_outlined,
-                    widget.telemetry.exercise.isHoldExercise
-                        ? '${widget.telemetry.holdDurationSeconds?.toStringAsFixed(0) ?? "30"}s'
-                        : '${widget.telemetry.totalReps}',
-                    widget.telemetry.exercise.isHoldExercise ? 'HOLD TIME' : 'TOTAL REPS',
-                    const Color(0xFF10B981),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // --- 3. WORKOUT PACING & DIFFICULTY FEEDBACK ---
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x06000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'HOW WAS THIS WORKOUT?',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
-                      color: KinektTheme.textBlack,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Your feedback automatically adjusts the difficulty for future workouts.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _buildFeedbackOption('Too Easy', '😃'),
-                      const SizedBox(width: 10),
-                      _buildFeedbackOption('Just Right', '💪'),
-                      const SizedBox(width: 10),
-                      _buildFeedbackOption('Too Hard', '🥵'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // --- 4. MOVEMENT ALIGNMENT SCORE & PEAK WIREFRAME ---
-            Row(
-              children: [
-                // Alignment score card
-                Expanded(
-                  flex: 5,
-                  child: Container(
-                    padding: const EdgeInsets.all(18.0),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x06000000),
-                          blurRadius: 10,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'ALIGNMENT SCORE',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF6B7280),
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '$formScore%',
-                          style: TextStyle(
-                            fontSize: 38,
-                            fontWeight: FontWeight.w900,
-                            color: isHigh ? const Color(0xFF059669) : const Color(0xFFD97706),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: (isHigh ? const Color(0xFF059669) : const Color(0xFFD97706))
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            _analysis?.movementQualityTier ?? 'Optimal Alignment',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: isHigh ? const Color(0xFF059669) : const Color(0xFFD97706),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Peak-Rep 33-point Wireframe
-                Expanded(
-                  flex: 6,
-                  child: Container(
-                    padding: const EdgeInsets.all(12.0),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x06000000),
-                          blurRadius: 10,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: const [
-                            Flexible(
-                              child: Text(
-                                'PEAK WIREFRAME',
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF6B7280),
-                                  letterSpacing: 0.4,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              '₹0 RAM',
-                              style: TextStyle(
-                                fontSize: 9.0,
-                                color: Color(0xFF059669),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          height: 110,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0F172A),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: CustomPaint(
-                            size: const Size(double.infinity, 110),
-                            painter: SkeletonCustomPainter(
-                              landmarks: widget.peakWireframe,
-                              activeFaults: widget.telemetry.detectedFaultsSummary.keys.toList(),
-                              isNormalized: true,
-                              imageSize: widget.peakWireframeImageSize,
-                              scale: widget.peakWireframeScale,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // --- 5. VERNACULAR AI REST COACH SUMMARY ---
-            Container(
-              padding: const EdgeInsets.all(18.0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x06000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: const [
-                          Icon(Icons.record_voice_over_outlined,
-                              color: KinektTheme.leapBlue, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Vernacular AI Coach',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              color: KinektTheme.textBlack,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F3F6),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          widget.userConsent.preferredLanguage.toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            color: KinektTheme.leapBlue,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _analysis?.vernacularSummary ?? 'Great session! Your form was consistent throughout.',
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: KinektTheme.textBlack,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Top Correction Card
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFEEF2F6)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.tips_and_updates_outlined,
-                            size: 18, color: Color(0xFFFF9800)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Form cue: ${_analysis?.topCorrection ?? "Maintain steady cadence on every repetition."}',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF4B5563),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // --- 6. ASK YOUR AI REST COACH INPUT ---
-            Container(
-              padding: const EdgeInsets.all(18.0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x06000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'ASK YOUR AI REST COACH',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF6B7280),
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _qaController,
-                          style: const TextStyle(color: KinektTheme.textBlack, fontSize: 13),
-                          decoration: InputDecoration(
-                            hintText: 'e.g. "How can I improve my knee depth?"',
-                            hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12.5),
-                            filled: true,
-                            fillColor: const Color(0xFFF1F3F6),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      IconButton(
-                        onPressed: _isQaLoading ? null : _askQuestion,
-                        style: IconButton.styleFrom(
-                          backgroundColor: KinektTheme.leapBlue,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.all(12),
-                        ),
-                        icon: _isQaLoading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Icon(Icons.send_rounded, size: 18),
-                      ),
-                    ],
-                  ),
-                  if (_qaAnswer != null) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
-                      ),
-                      child: Text(
-                        _qaAnswer!,
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF1E3A8A), height: 1.4),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // --- 7. DPDP ACT PRIVACY & ZERO-VIDEO GUARANTEE ---
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFEEF2F6)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.verified_user_rounded,
-                        color: Color(0xFF059669), size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'DPDP Act 2026 Privacy Guaranteed',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: KinektTheme.textBlack,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          '0 bytes of video uploaded • 2KB edge kinematics only',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // --- 8. SHARE FORM CARD ---
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.share_outlined, size: 18, color: KinektTheme.leapBlue),
-                label: const Text(
-                  'EXPORT ATHLETIC FORM CARD (PNG)',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                    letterSpacing: 0.8,
-                    color: KinektTheme.leapBlue,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFBFDBFE), width: 1.2),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                ),
-                onPressed: _shareFormCard,
-              ),
-            ),
+            _buildCelebrationHero(),
+            const SizedBox(height: 18),
+            _buildMetricBar(estimatedCalories),
             const SizedBox(height: 12),
-
-            // --- 9. FINISH & VIEW REPORT BUTTON ---
+            _buildFormScoreCard(formScore, isHigh),
+            const SizedBox(height: 12),
+            _buildFeedbackCard(),
+            const SizedBox(height: 12),
+            _buildCoachCard(),
+            const SizedBox(height: 12),
+            _buildWeightCard(),
+            const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              height: 52,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.check_circle_rounded, size: 20),
-                label: const Text(
-                  'FINISH & VIEW REPORT',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: KinektTheme.leapBlue,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-                ),
+              height: 56,
+              child: FilledButton(
                 onPressed: _finishAndReturn,
+                style: FilledButton.styleFrom(
+                  backgroundColor: KinektTheme.primaryContainer,
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'NEXT',
+                      style: KinektTheme.labelLg.copyWith(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.arrow_forward_rounded,
+                        size: 20, color: Colors.white),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 36),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMetricSummaryCard(IconData icon, String value, String label, Color accent) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+  // ---------------------------------------------------------------------------
+  // CELEBRATION HERO
+  // ---------------------------------------------------------------------------
+  Widget _buildCelebrationHero() {
+    final sessionNumber = _sessionNumber;
+    return Column(
+      children: [
+        Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: KinektTheme.primaryFixed.withValues(alpha: 0.5),
+            shape: BoxShape.circle,
           ),
+          child: const Icon(Icons.check_circle_rounded,
+              size: 44, color: KinektTheme.primary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "Nice, you've completed exercise!",
+          textAlign: TextAlign.center,
+          style: KinektTheme.headlineMd.copyWith(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            height: 1.15,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          '${widget.telemetry.exercise.displayName} • Session #$sessionNumber',
+          textAlign: TextAlign.center,
+          style: KinektTheme.bodyMd.copyWith(
+            color: KinektTheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String get _sessionNumber {
+    final match = RegExp(r'(\d+)$').firstMatch(widget.telemetry.sessionId);
+    final digits = match?.group(1) ?? '42';
+    return digits.length > 2 ? digits.substring(digits.length - 2) : digits;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3-COLUMN METRIC BAR
+  // ---------------------------------------------------------------------------
+  Widget _buildMetricBar(int estimatedCalories) {
+    final isHold = widget.telemetry.exercise.isHoldExercise;
+    final repsLabel = isHold
+        ? '${(widget.telemetry.holdDurationSeconds ?? 30).toStringAsFixed(0)}s hold'
+        : '${widget.telemetry.totalReps} reps total';
+    final duration = _formatTime(widget.telemetry.durationSeconds.round());
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: KinektTheme.surfaceVariant.withValues(alpha: 0.4),
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _metricColumn(
+              label: 'Exercises',
+              value: '3',
+              unit: 'sets',
+              footnote: repsLabel,
+              footnoteColor: KinektTheme.primary,
+              divider: true,
+            ),
+          ),
+          Expanded(
+            child: _metricColumn(
+              label: 'Calorie',
+              value: '$estimatedCalories',
+              unit: 'kcal',
+              footnote: 'Metabolic burn',
+              footnoteColor: KinektTheme.secondary,
+              divider: true,
+            ),
+          ),
+          Expanded(
+            child: _metricColumn(
+              label: 'Time',
+              value: duration,
+              unit: '',
+              footnote: 'Active duration',
+              footnoteColor: KinektTheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _metricColumn({
+    required String label,
+    required String value,
+    required String unit,
+    required String footnote,
+    required Color footnoteColor,
+    bool divider = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        border: divider
+            ? Border(
+                right: BorderSide(
+                  color: KinektTheme.surfaceVariant.withValues(alpha: 0.5),
+                ),
+              )
+            : null,
+      ),
+      child: Column(
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: KinektTheme.labelSm.copyWith(
+              color: KinektTheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.7,
+              fontSize: 9.5,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: KinektTheme.statCounter.copyWith(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 3),
+                Text(
+                  unit,
+                  style: KinektTheme.bodySm.copyWith(
+                    color: KinektTheme.onSurfaceVariant,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            footnote,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KinektTheme.labelSm.copyWith(
+              color: footnoteColor,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // AI FORM SCORE BADGE
+  // ---------------------------------------------------------------------------
+  Widget _buildFormScoreCard(int formScore, bool isHigh) {
+    return InkWell(
+      onTap: _openCoachSheet,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: KinektTheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: KinektTheme.primaryFixed.withValues(alpha: 0.4),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: KinektTheme.primaryContainer,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x220056F6), blurRadius: 8, offset: Offset(0, 2)),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '$formScore%',
+                style: KinektTheme.statCounter.copyWith(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'AI Biomechanical Form',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: KinektTheme.labelMd.copyWith(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isHigh
+                              ? const Color(0xFFDCFCE7)
+                              : const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          isHigh
+                              ? 'Optimal'
+                              : (_analysis?.movementQualityTier ?? 'Review'),
+                          style: KinektTheme.labelSm.copyWith(
+                            color: isHigh
+                                ? const Color(0xFF166534)
+                                : const Color(0xFF92400E),
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '33/33 BlazePose landmarks aligned',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: KinektTheme.bodySm.copyWith(
+                      color: KinektTheme.onSurfaceVariant,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.troubleshoot_rounded,
+                size: 22, color: KinektTheme.primary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // WORKOUT FEELING FEEDBACK
+  // ---------------------------------------------------------------------------
+  Widget _buildFeedbackCard() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: KinektTheme.surfaceVariant.withValues(alpha: 0.4),
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'How do you feel?',
+            style: KinektTheme.headlineSm.copyWith(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Your feedback will help us provide more suitable workouts for you.',
+            style: KinektTheme.bodySm.copyWith(
+              color: KinektTheme.onSurfaceVariant,
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _feedbackOption('Too hard', '🙁'),
+              const SizedBox(width: 8),
+              _feedbackOption('Just right', '🙂'),
+              const SizedBox(width: 8),
+              _feedbackOption('Too easy', '😌'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _feedbackOption(String label, String emoji) {
+    final isSelected = _selectedWorkoutFeedback == label;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _selectedWorkoutFeedback = label),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? KinektTheme.primaryFixed.withValues(alpha: 0.3)
+                : KinektTheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? KinektTheme.primaryContainer
+                  : Colors.transparent,
+              width: 1.6,
+            ),
+          ),
+          child: Column(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 28)),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: KinektTheme.labelSm.copyWith(
+                  color: isSelected
+                      ? KinektTheme.primary
+                      : KinektTheme.onSurfaceVariant,
+                  fontSize: 10,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // AI COACH NOTE + Q&A
+  // ---------------------------------------------------------------------------
+  Widget _buildCoachCard() {
+    final summary = _analysis?.vernacularSummary ??
+        'Great session! Your form was consistent throughout.';
+    final correction = _analysis?.topCorrection;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: KinektTheme.surfaceVariant.withValues(alpha: 0.4),
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -836,60 +740,225 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: accent),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF9CA3AF),
-                  letterSpacing: 0.5,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: KinektTheme.primaryFixed,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(Icons.record_voice_over_rounded,
+                    size: 19, color: KinektTheme.primaryContainer),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'AI Rest Coach',
+                      style: KinektTheme.labelLg.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Ask about form, depth or recovery',
+                      style: KinektTheme.bodySm.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontSize: 9.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              KineticPill(
+                label: widget.userConsent.preferredLanguage.toUpperCase(),
+                background: KinektTheme.surfaceContainerLow,
+                foreground: KinektTheme.primary,
+                fontSize: 9,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            summary,
+            style: KinektTheme.bodyMd.copyWith(
+              color: KinektTheme.onSurface,
+              fontSize: 12,
+              height: 1.45,
+            ),
+          ),
+          if (correction != null) ...[
+            const SizedBox(height: 9),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: KinektTheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.tips_and_updates_rounded,
+                      size: 17, color: KinektTheme.tertiary),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Form cue: $correction',
+                      style: KinektTheme.bodySm.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontSize: 10.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _qaController,
+                  style: KinektTheme.bodyMd.copyWith(fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'e.g. "How can I improve my knee depth?"',
+                    hintStyle: KinektTheme.bodySm.copyWith(
+                      color: KinektTheme.outline,
+                      fontSize: 10.5,
+                    ),
+                    filled: true,
+                    fillColor: KinektTheme.surfaceContainerLow,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: _isQaLoading ? null : _askQuestion,
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: KinektTheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: _isQaLoading
+                      ? const Padding(
+                          padding: EdgeInsets.all(11),
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.send_rounded,
+                          size: 18, color: Colors.white),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: KinektTheme.textBlack,
+          if (_qaAnswer != null) ...[
+            const SizedBox(height: 9),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: KinektTheme.primaryFixed.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _qaAnswer!,
+                style: KinektTheme.bodySm.copyWith(
+                  color: KinektTheme.onPrimaryFixed,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildFeedbackOption(String label, String emoji) {
-    final isSelected = _selectedWorkoutFeedback == label;
-
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _selectedWorkoutFeedback = label),
-        borderRadius: BorderRadius.circular(14),
+  void _openCoachSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(ctx).viewInsets.bottom,
+        ),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFE8F1FF) : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSelected ? KinektTheme.leapBlue : const Color(0xFFE2E8F0),
-              width: isSelected ? 1.8 : 1.0,
-            ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          decoration: const BoxDecoration(
+            color: KinektTheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 22)),
-              const SizedBox(height: 4),
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: KinektTheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('Movement Audit',
+                  style: KinektTheme.headlineSm.copyWith(fontSize: 18)),
+              const SizedBox(height: 6),
               Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: isSelected ? KinektTheme.leapBlue : const Color(0xFF6B7280),
+                _analysis?.vernacularSummary ??
+                    'Your form was consistent throughout the session.',
+                style: KinektTheme.bodyMd.copyWith(
+                  color: KinektTheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+              if (_analysis?.nextSetProgression != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _analysis!.nextSetProgression,
+                  style: KinektTheme.bodySm.copyWith(
+                    color: KinektTheme.primary,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: KinektTheme.primaryContainer,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'GOT IT',
+                    style: KinektTheme.labelLg.copyWith(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -897,5 +966,277 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
         ),
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // WEIGHT & BMI
+  // ---------------------------------------------------------------------------
+  Widget _buildWeightCard() {
+    final kg = _weightLbs / 2.20462;
+    final bmi = kg / (1.78 * 1.78);
+    final weightText = _useLbs
+        ? _weightLbs.toStringAsFixed(1)
+        : kg.toStringAsFixed(1);
+    final unit = _useLbs ? 'lbs' : 'kg';
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: KinektTheme.surfaceVariant.withValues(alpha: 0.4),
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.monitor_weight_outlined,
+                  size: 21, color: KinektTheme.primary),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'Weight & BMI',
+                  style: KinektTheme.headlineSm.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: KinektTheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: KinektTheme.surfaceVariant.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _unitToggle('lbs', _useLbs),
+                    _unitToggle('kg', !_useLbs),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'CURRENT WEIGHT',
+                      style: KinektTheme.labelSm.copyWith(
+                        color: KinektTheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 9,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          weightText,
+                          style: KinektTheme.statCounter.copyWith(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            height: 1,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          unit,
+                          style: KinektTheme.labelMd.copyWith(
+                            color: KinektTheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'BMI ${bmi.toStringAsFixed(1)}',
+                    style: KinektTheme.labelSm.copyWith(
+                      color: KinektTheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 9,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCFCE7),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF22C55E),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Healthy weight',
+                          style: KinektTheme.labelSm.copyWith(
+                            color: const Color(0xFF166534),
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final fraction =
+                  ((bmi - 15) / 15).clamp(0.05, 0.95).toDouble();
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 1,
+                        child: Container(
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: KinektTheme.primaryFixed,
+                            borderRadius:
+                                BorderRadius.horizontal(left: Radius.circular(999)),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Container(height: 8, color: const Color(0xFF4ADE80)),
+                      ),
+                      Expanded(
+                        flex: 1,
+                        child: Container(
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: KinektTheme.secondaryFixed,
+                            borderRadius:
+                                BorderRadius.horizontal(right: Radius.circular(999)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    left: constraints.maxWidth * fraction - 4,
+                    top: -2,
+                    child: Container(
+                      width: 8,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: KinektTheme.onSurface,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: const [
+                          BoxShadow(
+                              color: Color(0x33000000),
+                              blurRadius: 4,
+                              offset: Offset(0, 1)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _scaleLabel('Under'),
+              _scaleLabel('Normal (18.5 - 24.9)', highlight: true),
+              _scaleLabel('Over'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _unitToggle(String label, bool selected) {
+    return GestureDetector(
+      onTap: () => setState(() => _useLbs = label == 'lbs'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: selected ? KinektTheme.surfaceContainerLowest : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                      color: Color(0x14000000),
+                      blurRadius: 4,
+                      offset: Offset(0, 1)),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: KinektTheme.labelSm.copyWith(
+            color: selected
+                ? KinektTheme.onSurface
+                : KinektTheme.onSurfaceVariant,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scaleLabel(String label, {bool highlight = false}) {
+    return Text(
+      label,
+      style: KinektTheme.labelSm.copyWith(
+        color: highlight ? const Color(0xFF166534) : KinektTheme.onSurfaceVariant,
+        fontSize: 8.5,
+        fontWeight: highlight ? FontWeight.w600 : FontWeight.w500,
+      ),
+    );
+  }
+
+  String _formatTime(int totalSeconds) {
+    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
   }
 }

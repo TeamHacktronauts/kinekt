@@ -4,8 +4,23 @@ When Firebase credentials are provided, reads directly from Firestore.
 Includes high-fidelity demo data for hackathon presentation of the B2B2C distribution wedge.
 """
 
+import os
+import logging
 from typing import List
 from app.schemas import CoachClientSummary
+
+logger = logging.getLogger(__name__)
+
+# Try initializing live Firestore client if configured
+_db = None
+try:
+    if os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or os.getenv("GCP_PROJECT_ID"):
+        from google.cloud import firestore
+        project = os.getenv("GCP_PROJECT_ID", "kinekt-fitness-2026")
+        _db = firestore.Client(project=project)
+        logger.info(f"Initialized live Firestore client for project: {project}")
+except Exception as e:
+    logger.debug(f"Live Firestore client unavailable ({e}); using demo memory tier.")
 
 DEMO_COACH_CLIENTS = {
     "COACH-KOL-01": [
@@ -77,6 +92,31 @@ DEMO_COACH_CLIENTS = {
 def get_coach_clients(coach_code: str) -> List[CoachClientSummary]:
     """Retrieves aggregated clients for a given coach code."""
     cleaned_code = coach_code.strip().upper()
+
+    if _db is not None:
+        try:
+            clients_ref = _db.collection("coaches").document(cleaned_code).collection("clients")
+            docs = list(clients_ref.stream())
+            if docs:
+                summaries = []
+                for doc in docs:
+                    d = doc.to_dict()
+                    summaries.append(
+                        CoachClientSummary(
+                            user_id=d.get("user_id", doc.id),
+                            name=d.get("name", "Athlete"),
+                            latest_exercise=d.get("latest_exercise", "General Workout"),
+                            latest_form_score=d.get("latest_form_score", 90),
+                            total_sessions=d.get("total_sessions", 1),
+                            top_fault=d.get("top_fault", "None"),
+                            last_active_iso=d.get("last_active_iso", ""),
+                            telemetry_bytes=d.get("telemetry_bytes", 1920),
+                        )
+                    )
+                return summaries
+        except Exception as e:
+            logger.warning(f"Error querying live Firestore: {e}. Falling back to demo data.")
+
     return DEMO_COACH_CLIENTS.get(cleaned_code, [
         CoachClientSummary(
             user_id="usr_demo_001",
