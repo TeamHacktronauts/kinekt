@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kinekt Coach — B2B2C Trainer Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body class="bg-[#0D0E12] text-slate-100 min-h-screen font-['Plus_Jakarta_Sans',sans-serif]">
+  
+  <!-- Top Navigation Bar -->
+  <header class="border-b border-slate-800/80 bg-[#13141A]/90 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20 font-extrabold text-white text-lg">
+          K
+        </div>
+        <div>
+          <span class="text-lg font-bold tracking-tight text-white">Kinekt <span class="text-emerald-400">Coach</span></span>
+          <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 rounded-full">B2B2C ₹999/mo Tier</span>
+        </div>
+      </div>
+
+      <!-- Cloud Status & DPDP Badge -->
+      <div class="flex items-center space-x-4">
+        <div class="flex items-center space-x-2 px-3 py-1 bg-slate-900 border border-slate-800 rounded-lg text-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-slate-300 font-mono text-[11px]" id="cloudStatusText">Cloud Run: Scale-to-Zero</span>
+        </div>
+        <div class="hidden md:flex items-center space-x-1.5 px-3 py-1 bg-emerald-950/40 border border-emerald-800/40 rounded-lg text-xs text-emerald-300">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          <span class="text-[11px] font-medium">0 Bytes Video Stored</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    
+    <!-- Hero & Coach Code Selector -->
+    <div class="bg-gradient-to-r from-[#171923] via-[#1A1C28] to-[#171923] border border-slate-800 rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+      <div class="absolute -right-16 -top-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <p class="text-xs font-semibold tracking-wider text-emerald-400 uppercase">Certified Trainer Command Center</p>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">Live Trainee Telemetry & Vernacular Nudges</h1>
+          <p class="text-slate-400 text-sm mt-1.5 max-w-2xl">
+            Monitor client movement alignment without invading privacy. Every set streams strictly 2KB numeric joint kinematics—no invasive video footage ever.
+          </p>
+        </div>
+
+        <!-- Coach Code Input Box -->
+        <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 shadow-xl flex flex-col space-y-2 min-w-[280px]">
+          <label class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Active Coach Code</label>
+          <div class="flex items-center space-x-2">
+            <input type="text" id="coachCodeInput" value="COACH-KOL-01" class="bg-slate-800 text-white font-mono text-sm px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500 flex-1 uppercase" placeholder="e.g. COACH-KOL-01">
+            <button id="syncBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs transition duration-150 flex items-center space-x-1">
+              <span>Sync</span>
+            </button>
+          </div>
+          <!-- Quick Preset Pills -->
+          <div class="flex items-center space-x-1.5 pt-1">
+            <span class="text-[10px] text-slate-500">Presets:</span>
+            <button onclick="setCoachCode('COACH-KOL-01')" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2 py-0.5 rounded border border-slate-700">KOL-01</button>
+            <button onclick="setCoachCode('COACH-BLR-01')" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2 py-0.5 rounded border border-slate-700">BLR-01</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento Overview Statistics -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-[#14161E] border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 font-medium">Assigned Trainees</p>
+        <p class="text-2xl font-extrabold text-white mt-1" id="statTraineesCount">4</p>
+        <span class="text-[11px] text-emerald-400 font-medium">● 100% Active this week</span>
+      </div>
+      <div class="bg-[#14161E] border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 font-medium">Mean Movement Score</p>
+        <p class="text-2xl font-extrabold text-emerald-400 mt-1" id="statAvgFormScore">88%</p>
+        <span class="text-[11px] text-slate-400 font-medium">+4.2% vs last month</span>
+      </div>
+      <div class="bg-[#14161E] border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 font-medium">Telemetry Ingested / Set</p>
+        <p class="text-2xl font-extrabold text-cyan-400 mt-1 font-mono">1.8 KB</p>
+        <span class="text-[11px] text-emerald-400 font-medium">Video Uploaded: 0 B</span>
+      </div>
+      <div class="bg-[#14161E] border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 font-medium">Cloud Cost Per Set</p>
+        <p class="text-2xl font-extrabold text-purple-400 mt-1 font-mono">₹0.04</p>
+        <span class="text-[11px] text-slate-400 font-medium">99.8% Cloud Run margin</span>
+      </div>
+    </div>
+
+    <!-- Trainees Grid -->
+    <div>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+          <span>Client Roster Telemetry</span>
+          <span class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-normal" id="rosterCountBadge">4 Linked Clients</span>
+        </h2>
+        <span class="text-xs text-slate-400">Auto-refresh every 30s</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="clientsGrid">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <!-- CDSCO 2026 Safe Harbor Footer Banner -->
+    <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 text-center text-xs text-slate-500">
+      <p>
+        <span class="font-semibold text-slate-400">CDSCO 2026 General Wellness Notice:</span> 
+        Kinekt Coach telemetry tracks general movement quality, postural habits, and biomechanical alignment. It is not intended to provide clinical diagnosis, medical therapy, or clinical injury rehabilitation.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Telemetry Inspector Drawer / Modal -->
+  <div id="inspectorModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-[#151722] border border-slate-700/80 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative space-y-5 max-h-[90vh] overflow-y-auto">
+      <button onclick="closeInspector()" class="absolute top-5 right-5 text-slate-400 hover:text-white text-lg">✕</button>
+
+      <div>
+        <span class="text-xs font-mono uppercase text-emerald-400" id="modalUserId">USR_KOL_982</span>
+        <h3 class="text-xl font-bold text-white" id="modalUserName">Aarav Sharma</h3>
+        <p class="text-xs text-slate-400" id="modalExerciseSubtitle">Squat Telemetry Breakdown</p>
+      </div>
+
+      <!-- Telemetry Wireframe & Stats -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400">Form Score</p>
+          <p class="text-2xl font-bold text-emerald-400" id="modalFormScore">92</p>
+        </div>
+        <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400">Telemetry Payload</p>
+          <p class="text-2xl font-bold text-cyan-400 font-mono" id="modalPayloadBytes">1,840 B</p>
+        </div>
+        <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400">Video Transmitted</p>
+          <p class="text-2xl font-bold text-emerald-400 font-mono">0 Bytes</p>
+        </div>
+      </div>
+
+      <!-- Alignment Alerts Breakdown -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <h4 class="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Detected Alignment Alerts</h4>
+        <div class="space-y-1.5" id="modalAlertsList">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+
+      <!-- Vernacular WhatsApp Nudge Generator -->
+      <div class="bg-emerald-950/20 border border-emerald-800/40 rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold text-emerald-300 uppercase tracking-wider">Send Vernacular WhatsApp Nudge</h4>
+          <span class="text-[10px] text-slate-400">Pre-generated from 2KB JSON</span>
+        </div>
+        <p class="text-xs text-slate-300 italic" id="modalVernacularNudge">
+          "Aarav ji, aapka squat depth kaafi accha tha! Agle set mein bas ghutno ko toes ki seedh mein rakhein."
+        </p>
+        <button onclick="copyNudgeText()" id="copyNudgeBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 py-1.5 rounded-lg text-xs transition duration-150 flex items-center space-x-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+          <span>Copy Coach Nudge</span>
+        </button>
+      </div>
+
+      <!-- Raw 2KB JSON Payload Inspector -->
+      <div>
+        <details class="text-xs text-slate-400">
+          <summary class="cursor-pointer text-slate-300 hover:text-white font-mono py-1">Inspect Raw 2KB Kinematic JSON</summary>
+          <pre class="bg-black/90 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-300 mt-2 overflow-x-auto max-h-40" id="modalRawJson">
+          </pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
