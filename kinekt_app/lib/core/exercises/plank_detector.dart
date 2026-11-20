@@ -4,6 +4,8 @@ import 'exercise_detector.dart';
 
 class PlankDetector extends ExerciseDetector {
   double? _lastFrameTimestamp;
+  bool _lastUseLeft = true;
+  final AdaptiveAngleFilter _angleFilter = AdaptiveAngleFilter();
 
   PlankDetector() : super(ExerciseType.plank);
 
@@ -29,16 +31,30 @@ class PlankDetector extends ExerciseDetector {
       return ExerciseState(holdSeconds: holdSeconds, currentAngle: 180.0, isHolding: false);
     }
 
-    final bool useLeft = leftSideReliable &&
-        (!rightSideReliable ||
-            _sideScore(leftShoulder!, leftHip!, leftAnkle!) >=
-                _sideScore(rightShoulder!, rightHip!, rightAnkle!));
+    final double leftScore = leftSideReliable
+        ? _sideScore(leftShoulder!, leftHip!, leftAnkle!)
+        : -1.0;
+    final double rightScore = rightSideReliable
+        ? _sideScore(rightShoulder!, rightHip!, rightAnkle!)
+        : -1.0;
+
+    // Hysteresis bias of +0.10 to currently tracked side prevents frame-by-frame limb flipping
+    final bool useLeft;
+    if (leftSideReliable && rightSideReliable) {
+      useLeft = _lastUseLeft
+          ? (leftScore + 0.10 >= rightScore)
+          : (leftScore > rightScore + 0.10);
+    } else {
+      useLeft = leftSideReliable;
+    }
+    _lastUseLeft = useLeft;
 
     final Point3D shoulder = (useLeft ? leftShoulder : rightShoulder)!;
     final Point3D hip = (useLeft ? leftHip : rightHip)!;
     final Point3D ankle = (useLeft ? leftAnkle : rightAnkle)!;
 
-    final spineAngle = VectorMath.calculateSignedSpineAngle(shoulder, hip, ankle);
+    final rawSpineAngle = VectorMath.calculateSignedSpineAngle(shoulder, hip, ankle);
+    final spineAngle = _angleFilter.filter(rawSpineAngle, timestampSeconds);
     final List<String> activeFaults = [];
     bool isHolding = false;
 
@@ -79,5 +95,7 @@ class PlankDetector extends ExerciseDetector {
   void reset() {
     super.reset();
     _lastFrameTimestamp = null;
+    _angleFilter.reset();
+    _lastUseLeft = true;
   }
 }

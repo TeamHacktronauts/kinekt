@@ -59,8 +59,9 @@ class SkeletalRigiditySolver {
         final existing = _nominalLengths[linkKey];
         if (existing == null) {
           _nominalLengths[linkKey] = currentDist;
-        } else {
+        } else if (currentDist >= existing * 0.75 && currentDist <= existing * 1.30) {
           // Slow EMA adaptation accounts for legitimate user positioning changes
+          // while rejecting severe anomalous distortions from corrupting baseline.
           _nominalLengths[linkKey] = existing * 0.98 + currentDist * 0.02;
         }
       }

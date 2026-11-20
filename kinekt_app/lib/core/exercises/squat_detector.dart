@@ -7,6 +7,8 @@ class SquatDetector extends ExerciseDetector {
   double _minKneeAngleInRep = 180.0;
   double _maxTrunkLeanInRep = 0.0;
   double _maxValgusInRep = 0.0;
+  bool _lastUseLeft = true;
+  final AdaptiveAngleFilter _angleFilter = AdaptiveAngleFilter();
 
   SquatDetector() : super(ExerciseType.bodyweightSquat);
 
@@ -32,12 +34,17 @@ class SquatDetector extends ExerciseDetector {
       return ExerciseState(repCount: repCount, currentAngle: 180.0, activePhase: _phase);
     }
 
-    // Determine primary tracking side from the reliable leg with the best
-    // measured confidence. Predicted/coasted joints are never eligible.
-    final bool useLeft = leftLegReliable &&
-        (!rightLegReliable ||
-            _legScore(leftHip!, leftKnee!, leftAnkle!) >=
-                _legScore(rightHip!, rightKnee!, rightAnkle!));
+    final double leftScore = leftLegReliable ? _legScore(leftHip!, leftKnee!, leftAnkle!) : -1.0;
+    final double rightScore = rightLegReliable ? _legScore(rightHip!, rightKnee!, rightAnkle!) : -1.0;
+
+    // Hysteresis bias of +0.10 to currently tracked leg prevents frame-by-frame leg flipping
+    final bool useLeft;
+    if (leftLegReliable && rightLegReliable) {
+      useLeft = _lastUseLeft ? (leftScore + 0.10 >= rightScore) : (leftScore > rightScore + 0.10);
+    } else {
+      useLeft = leftLegReliable;
+    }
+    _lastUseLeft = useLeft;
 
     final Point3D hip = (useLeft ? leftHip : rightHip)!;
     final Point3D knee = (useLeft ? leftKnee : rightKnee)!;
@@ -48,7 +55,8 @@ class SquatDetector extends ExerciseDetector {
     final Point3D? reliableShoulder =
         shoulder?.isReliable == true ? shoulder : null;
 
-    final kneeAngle = VectorMath.calculateAngle(hip, knee, ankle);
+    final rawKneeAngle = VectorMath.calculateAngle(hip, knee, ankle);
+    final kneeAngle = _angleFilter.filter(rawKneeAngle, timestampSeconds);
     final double? trunkLean = reliableShoulder == null
         ? null
         : VectorMath.calculateTrunkLean(reliableShoulder, hip);
@@ -121,5 +129,7 @@ class SquatDetector extends ExerciseDetector {
     _minKneeAngleInRep = 180.0;
     _maxTrunkLeanInRep = 0.0;
     _maxValgusInRep = 0.0;
+    _angleFilter.reset();
+    _lastUseLeft = true;
   }
 }

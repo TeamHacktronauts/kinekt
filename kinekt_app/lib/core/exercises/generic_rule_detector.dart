@@ -12,6 +12,7 @@ class GenericRuleDetector extends ExerciseDetector {
   double? _lastTimestamp;
   String _currentPhase = 'start';
   final Map<String, double> _currentRepPeakAngles = {};
+  final AdaptiveAngleFilter _angleFilter = AdaptiveAngleFilter();
 
   GenericRuleDetector(this.exerciseItem) : super(exerciseItem.mappedExerciseType);
 
@@ -32,7 +33,8 @@ class GenericRuleDetector extends ExerciseDetector {
     final delta = _lastTimestamp != null ? (timestampSeconds - _lastTimestamp!) : 0.033;
     _lastTimestamp = timestampSeconds;
 
-    final evaluatedAngle = _computeKeyJointAngle(landmarks);
+    final rawAngle = _computeKeyJointAngle(landmarks);
+    final evaluatedAngle = _angleFilter.filter(rawAngle, timestampSeconds);
     final activeFaults = <String>[];
 
     if (exerciseItem.isHoldExercise) {
@@ -223,5 +225,6 @@ class GenericRuleDetector extends ExerciseDetector {
     _lastTimestamp = null;
     _currentPhase = 'start';
     _currentRepPeakAngles.clear();
+    _angleFilter.reset();
   }
 }

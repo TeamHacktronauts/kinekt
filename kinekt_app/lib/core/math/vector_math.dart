@@ -144,9 +144,15 @@ class VectorMath {
     final effMag2Sq = v2x * v2x + v2y * v2y + v2z * v2z;
     if (effMag1Sq < 1e-12 || effMag2Sq < 1e-12) return 180.0;
 
+    final denom = math.sqrt(effMag1Sq * effMag2Sq);
+    if (!denom.isFinite || denom < 1e-12) return 180.0;
     final dot = v1x * v2x + v1y * v2y + v1z * v2z;
-    final cosAngle = (dot / math.sqrt(effMag1Sq * effMag2Sq)).clamp(-1.0, 1.0);
-    return math.acos(cosAngle) * 180.0 / math.pi;
+    final ratio = dot / denom;
+    if (!ratio.isFinite) return 180.0;
+    final cosAngle = ratio.clamp(-1.0, 1.0);
+    final rad = math.acos(cosAngle);
+    if (!rad.isFinite) return 180.0;
+    return rad * 180.0 / math.pi;
   }
 
   /// Computes the signed spine / body line angle in degrees (180° = aligned).
@@ -196,8 +202,14 @@ class VectorMath {
     if (magLegSq < 1e-12 || magKneeSq < 1e-12) return 0.0;
 
     final dot2d = legX * kneeX + legY * kneeY;
-    final cosVal = (dot2d / math.sqrt(magLegSq * magKneeSq)).clamp(-1.0, 1.0);
-    return math.acos(cosVal) * 180.0 / math.pi;
+    final denom = math.sqrt(magLegSq * magKneeSq);
+    if (!denom.isFinite || denom < 1e-12) return 0.0;
+    final ratio = dot2d / denom;
+    if (!ratio.isFinite) return 0.0;
+    final cosVal = ratio.clamp(-1.0, 1.0);
+    final rad = math.acos(cosVal);
+    if (!rad.isFinite) return 0.0;
+    return rad * 180.0 / math.pi;
   }
 
   /// Euclidean distance between two points in normalized 3D space.

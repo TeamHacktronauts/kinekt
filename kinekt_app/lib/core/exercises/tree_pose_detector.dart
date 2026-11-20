@@ -7,12 +7,17 @@ class TreePoseDetector extends ExerciseDetector {
   double? _lastFrameTimestamp;
   final List<double> _swayDeviations = [];
   Point3D? _baselineCentroid;
+  final AdaptiveAngleFilter _angleFilter = AdaptiveAngleFilter();
 
   TreePoseDetector() : super(ExerciseType.treePose);
 
   double get swayStabilityScore {
     if (_swayDeviations.isEmpty) return 92.0;
-    final meanDev = _swayDeviations.reduce((a, b) => a + b) / _swayDeviations.length;
+    var sum = 0.0;
+    for (int i = 0; i < _swayDeviations.length; i++) {
+      sum += _swayDeviations[i];
+    }
+    final meanDev = sum / _swayDeviations.length;
     // Lower deviation -> higher stability score (0 to 100)
     final score = (100.0 - (meanDev * 500.0)).clamp(40.0, 100.0);
     return double.parse(score.toStringAsFixed(1));
@@ -51,7 +56,8 @@ class TreePoseDetector extends ExerciseDetector {
 
     // Standing leg is the straight one (> 168°); lifted foot rests on inner thigh/calf (< 100°)
     final bool isLeftStanding = leftKneeAngle > rightKneeAngle;
-    final standingLegAngle = isLeftStanding ? leftKneeAngle : rightKneeAngle;
+    final rawStandingLegAngle = isLeftStanding ? leftKneeAngle : rightKneeAngle;
+    final standingLegAngle = _angleFilter.filter(rawStandingLegAngle, timestampSeconds);
 
     // Hip tilt: difference in Y coordinates between left and right hip
     final hipDy = (lHip.y - rHip.y).abs();
@@ -112,5 +118,6 @@ class TreePoseDetector extends ExerciseDetector {
     _lastFrameTimestamp = null;
     _swayDeviations.clear();
     _baselineCentroid = null;
+    _angleFilter.reset();
   }
 }

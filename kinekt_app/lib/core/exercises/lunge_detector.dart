@@ -5,6 +5,8 @@ import 'exercise_detector.dart';
 class LungeDetector extends ExerciseDetector {
   String _phase = 'up';
   double _minKneeAngleInRep = 180.0;
+  bool _lastFrontIsLeft = true;
+  final AdaptiveAngleFilter _angleFilter = AdaptiveAngleFilter();
 
   LungeDetector() : super(ExerciseType.lunge);
 
@@ -37,18 +39,26 @@ class LungeDetector extends ExerciseDetector {
         : null;
 
     // Active working leg is the reliable leg flexing deeper.
+    // Hysteresis of 6° prevents fluttering between legs near symmetrical depths.
     final bool frontIsLeft;
-    final double frontKneeAngle;
+    final double rawFrontKneeAngle;
     if (leftKneeAngle != null && rightKneeAngle != null) {
-      frontIsLeft = leftKneeAngle <= rightKneeAngle;
-      frontKneeAngle = frontIsLeft ? leftKneeAngle : rightKneeAngle;
+      if ((leftKneeAngle - rightKneeAngle).abs() <= 6.0) {
+        frontIsLeft = _lastFrontIsLeft;
+      } else {
+        frontIsLeft = leftKneeAngle < rightKneeAngle;
+      }
+      rawFrontKneeAngle = frontIsLeft ? leftKneeAngle : rightKneeAngle;
     } else if (leftKneeAngle != null) {
       frontIsLeft = true;
-      frontKneeAngle = leftKneeAngle;
+      rawFrontKneeAngle = leftKneeAngle;
     } else {
       frontIsLeft = false;
-      frontKneeAngle = rightKneeAngle!;
+      rawFrontKneeAngle = rightKneeAngle!;
     }
+    _lastFrontIsLeft = frontIsLeft;
+
+    final frontKneeAngle = _angleFilter.filter(rawFrontKneeAngle, timestampSeconds);
 
     final Point3D frontHip = frontIsLeft ? leftHip! : rightHip!;
     final Point3D? sameSideShoulder =
@@ -98,10 +108,12 @@ class LungeDetector extends ExerciseDetector {
       if (leftLegReliable) leftKnee!,
       if (rightLegReliable) rightKnee!,
     ];
-    final double confidence = reliableKnees
-            .map((k) => k.likelihood)
-            .reduce((a, b) => a + b) /
-        reliableKnees.length;
+    var likelihoodSum = 0.0;
+    for (int i = 0; i < reliableKnees.length; i++) {
+      likelihoodSum += reliableKnees[i].likelihood;
+    }
+    final double confidence =
+        reliableKnees.isEmpty ? 0.0 : likelihoodSum / reliableKnees.length;
 
     return ExerciseState(
       repCount: repCount,
@@ -117,5 +129,7 @@ class LungeDetector extends ExerciseDetector {
     super.reset();
     _phase = 'up';
     _minKneeAngleInRep = 180.0;
+    _angleFilter.reset();
+    _lastFrontIsLeft = true;
   }
 }
