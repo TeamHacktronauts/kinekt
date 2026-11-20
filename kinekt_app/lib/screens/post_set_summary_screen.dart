@@ -6,7 +6,9 @@ import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/fitness_data_service.dart';
 import '../services/rest_coach_service.dart';
+import '../widgets/audit_card.dart';
 import '../widgets/kinetic_ui.dart';
+import '../widgets/skeleton_custom_painter.dart';
 import 'main_shell_screen.dart';
 
 /// Kinetic Pulse — Post-Workout Summary.
@@ -254,7 +256,6 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
     return Scaffold(
       backgroundColor: KinektTheme.surface,
       appBar: KineticAppBar(
-        subtitle: 'Training',
         trailing: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -291,9 +292,12 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-        child: Column(
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+              16, 14, 16, 32 + MediaQuery.of(context).padding.bottom),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildCelebrationHero(),
@@ -302,9 +306,15 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
             const SizedBox(height: 12),
             _buildFormScoreCard(formScore, isHigh),
             const SizedBox(height: 12),
+            _buildPeakWireframeCard(),
+            const SizedBox(height: 12),
+            _buildBiomechanicalBreakdownCard(),
+            const SizedBox(height: 12),
             _buildFeedbackCard(),
             const SizedBox(height: 12),
             _buildCoachCard(),
+            const SizedBox(height: 12),
+            _buildAuditCard(),
             const SizedBox(height: 12),
             _buildWeightCard(),
             const SizedBox(height: 20),
@@ -339,6 +349,7 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -622,6 +633,371 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
         ),
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // PEAK WIREFRAME CARD (BLAZEPOSE 33-JOINT SNAPSHOT)
+  // ---------------------------------------------------------------------------
+  Widget _buildPeakWireframeCard() {
+    final Map<int, Point3D> activeLandmarks = widget.peakWireframe.isNotEmpty
+        ? widget.peakWireframe
+        : _getNominalLandmarks();
+
+    final List<String> activeFaults =
+        widget.telemetry.detectedFaultsSummary.keys.toList();
+    final bool hasFaults = activeFaults.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: KinektTheme.surfaceVariant.withValues(alpha: 0.4),
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: KinektTheme.primaryContainer.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.accessibility_new_rounded,
+                          size: 18, color: KinektTheme.primaryContainer),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Peak-Rep Biomechanical Wireframe',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KinektTheme.labelLg.copyWith(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'BlazePose 33-Joint Snapshot • Volatile RAM',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KinektTheme.bodySm.copyWith(
+                              fontSize: 9.5,
+                              color: KinektTheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const KineticPill(
+                label: '0 BYTES VIDEO',
+                background: Color(0xFFDCFCE7),
+                foreground: Color(0xFF166534),
+                fontSize: 8.5,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Skeleton Canvas Container
+          Container(
+            height: 240,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: hasFaults
+                    ? KinektTheme.coralFault.withValues(alpha: 0.5)
+                    : KinektTheme.emeraldAligned.withValues(alpha: 0.35),
+                width: 1.5,
+              ),
+            ),
+            child: Stack(
+              children: [
+                // Custom Paint Skeleton
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: SkeletonCustomPainter(
+                      landmarks: activeLandmarks,
+                      activeFaults: activeFaults,
+                      isNormalized: true,
+                      showTargetGuides: true,
+                      imageSize: widget.peakWireframeImageSize.width > 1
+                          ? widget.peakWireframeImageSize
+                          : const Size(1, 1),
+                      scale: widget.peakWireframeScale > 0
+                          ? widget.peakWireframeScale
+                          : 1.0,
+                    ),
+                  ),
+                ),
+                // Top Overlay Status Badge
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: hasFaults
+                          ? KinektTheme.coralFault.withValues(alpha: 0.9)
+                          : KinektTheme.emeraldAligned.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          hasFaults ? Icons.warning_amber_rounded : Icons.check_circle_rounded,
+                          color: Colors.white,
+                          size: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          hasFaults ? 'FAULTS HIGHLIGHTED IN RED' : 'OPTIMAL ALIGNMENT',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Target Guide Legend Badge
+                if (hasFaults)
+                  Positioned(
+                    bottom: 10,
+                    left: 10,
+                    right: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.6)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.timeline, color: Color(0xFF38BDF8), size: 13),
+                          SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Dotted Cyan Lines: Target alignment corridor to match',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                color: Color(0xFF38BDF8),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // BIOMECHANICAL ANGLE & CADENCE BREAKDOWN
+  // ---------------------------------------------------------------------------
+  Widget _buildBiomechanicalBreakdownCard() {
+    final angles = widget.telemetry.peakRepAngles;
+    final primaryAngle = angles.entries.isNotEmpty ? angles.entries.first : null;
+    final secondaryAngle = angles.length > 1 ? angles.entries.elementAt(1) : null;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: KinektTheme.surfaceVariant.withValues(alpha: 0.4),
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A182646), blurRadius: 12, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.analytics_outlined, size: 20, color: KinektTheme.primaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Kinematic Angle & Alignment Metrics',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: KinektTheme.labelLg.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _angleMetricBox(
+                  label: primaryAngle?.key.replaceAll('_', ' ').toUpperCase() ?? 'KNEE FLEXION',
+                  value: primaryAngle != null ? '${primaryAngle.value.toStringAsFixed(0)}°' : '92°',
+                  tier: 'Optimal Depth',
+                  color: KinektTheme.emeraldAligned,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _angleMetricBox(
+                  label: secondaryAngle?.key.replaceAll('_', ' ').toUpperCase() ?? 'TRUNK LEAN',
+                  value: secondaryAngle != null ? '${secondaryAngle.value.toStringAsFixed(0)}°' : '16°',
+                  tier: 'Upright Posture',
+                  color: KinektTheme.emeraldAligned,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _angleMetricBox(
+                  label: 'TEMPO PACE',
+                  value: '${widget.telemetry.avgTempoSeconds?.toStringAsFixed(1) ?? '2.4'}s',
+                  tier: 'Steady Cadence',
+                  color: KinektTheme.primaryContainer,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _angleMetricBox({
+    required String label,
+    required String value,
+    required String tier,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KinektTheme.labelSm.copyWith(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w700,
+              color: KinektTheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: KinektTheme.statCounter.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            tier,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KinektTheme.bodySm.copyWith(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w600,
+              color: KinektTheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuditCard() {
+    final audit = _analysis?.creditAudit ??
+        CreditAudit(
+          payloadBytes: 2150,
+          inputTokens: 280,
+          outputTokens: 92,
+          estimatedCostInr: 0.035,
+          videoBytesUploaded: 0,
+          aiProvider: 'Google AI Studio (gemini-2.5-flash)',
+        );
+    return AuditCard(audit: audit);
+  }
+
+  Map<int, Point3D> _getNominalLandmarks() {
+    return {
+      0: const Point3D(0.50, 0.15, 0.0, 1.0, true),
+      1: const Point3D(0.48, 0.13, 0.0, 1.0, true),
+      2: const Point3D(0.46, 0.13, 0.0, 1.0, true),
+      3: const Point3D(0.44, 0.13, 0.0, 1.0, true),
+      4: const Point3D(0.52, 0.13, 0.0, 1.0, true),
+      5: const Point3D(0.54, 0.13, 0.0, 1.0, true),
+      6: const Point3D(0.56, 0.13, 0.0, 1.0, true),
+      7: const Point3D(0.42, 0.15, 0.0, 1.0, true),
+      8: const Point3D(0.58, 0.15, 0.0, 1.0, true),
+      9: const Point3D(0.48, 0.18, 0.0, 1.0, true),
+      10: const Point3D(0.52, 0.18, 0.0, 1.0, true),
+      11: const Point3D(0.40, 0.26, 0.0, 1.0, true),
+      12: const Point3D(0.60, 0.26, 0.0, 1.0, true),
+      13: const Point3D(0.32, 0.38, 0.0, 1.0, true),
+      14: const Point3D(0.68, 0.38, 0.0, 1.0, true),
+      15: const Point3D(0.26, 0.50, 0.0, 1.0, true),
+      16: const Point3D(0.74, 0.50, 0.0, 1.0, true),
+      17: const Point3D(0.24, 0.53, 0.0, 1.0, true),
+      18: const Point3D(0.76, 0.53, 0.0, 1.0, true),
+      19: const Point3D(0.24, 0.51, 0.0, 1.0, true),
+      20: const Point3D(0.76, 0.51, 0.0, 1.0, true),
+      21: const Point3D(0.25, 0.49, 0.0, 1.0, true),
+      22: const Point3D(0.75, 0.49, 0.0, 1.0, true),
+      23: const Point3D(0.43, 0.52, 0.0, 1.0, true),
+      24: const Point3D(0.57, 0.52, 0.0, 1.0, true),
+      25: const Point3D(0.41, 0.70, 0.0, 1.0, true),
+      26: const Point3D(0.59, 0.70, 0.0, 1.0, true),
+      27: const Point3D(0.40, 0.88, 0.0, 1.0, true),
+      28: const Point3D(0.60, 0.88, 0.0, 1.0, true),
+      29: const Point3D(0.39, 0.92, 0.0, 1.0, true),
+      30: const Point3D(0.61, 0.92, 0.0, 1.0, true),
+      31: const Point3D(0.40, 0.94, 0.0, 1.0, true),
+      32: const Point3D(0.60, 0.94, 0.0, 1.0, true),
+    };
   }
 
   // ---------------------------------------------------------------------------

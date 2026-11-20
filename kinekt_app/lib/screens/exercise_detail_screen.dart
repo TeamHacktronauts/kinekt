@@ -7,7 +7,7 @@ import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/fitness_data_service.dart';
 import '../widgets/kinetic_ui.dart';
-import 'camera_setup_screen.dart';
+import 'live_hud_screen.dart';
 import 'workout_player_screen.dart';
 
 /// Kinetic Pulse — Exercise Details (Bodyweight Squat reference screen).
@@ -95,8 +95,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   void _openCameraSetup() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => CameraSetupScreen(
-          exercise: _ex,
+        builder: (_) => LiveHudScreen(
+          exercise: _ex.mappedExerciseType,
+          exerciseItem: _ex,
           userConsent: _consent,
           consentService: widget.consentService ?? ConsentService(),
         ),
@@ -107,13 +108,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final ex = _ex;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
+      appBar: const KineticAppBar(streak: 5),
       body: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 110 + bottomInset),
             children: [
               _buildContextHeader(ex),
               const SizedBox(height: 14),
@@ -135,7 +137,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           Positioned(
             left: 16,
             right: 16,
-            bottom: 18,
+            bottom: 18 + bottomInset,
             child: _buildActionDock(),
           ),
         ],
@@ -365,42 +367,56 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     bool flame = false,
   }) {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         border: divider
             ? const Border(left: BorderSide(color: KinektTheme.surfaceContainer))
             : null,
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            label,
-            style: KinektTheme.labelSm.copyWith(
-              color: KinektTheme.onSurfaceVariant,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: KinektTheme.labelSm.copyWith(
+                color: KinektTheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (flame) ...[
-                const Icon(Icons.local_fire_department_rounded,
-                    size: 16, color: KinektTheme.secondary),
-                const SizedBox(width: 2),
-              ],
-              Text(
-                value,
-                style: KinektTheme.headlineSm.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (flame) ...[
+                  const Icon(Icons.local_fire_department_rounded,
+                      size: 16, color: KinektTheme.secondary),
+                  const SizedBox(width: 2),
+                ],
+                Text(
+                  value,
+                  maxLines: 1,
+                  style: KinektTheme.headlineSm.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          Text(
-            sub,
-            style: KinektTheme.labelSm.copyWith(
-              color: KinektTheme.outline,
-              fontSize: 10,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              sub,
+              maxLines: 1,
+              style: KinektTheme.labelSm.copyWith(
+                color: KinektTheme.outline,
+                fontSize: 10,
+              ),
             ),
           ),
         ],
@@ -449,8 +465,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   children: [
                     Row(
                       children: [
-                        Text('MediaPipe Vision',
-                            style: KinektTheme.headlineSm.copyWith(fontSize: 17)),
+                        Flexible(
+                          child: Text(
+                            'MediaPipe Vision',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KinektTheme.headlineSm.copyWith(fontSize: 17),
+                          ),
+                        ),
                         const SizedBox(width: 6),
                         const KineticPill(
                           label: 'READY',
@@ -547,16 +569,22 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             ],
           ),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: KinektTheme.headlineSm.copyWith(
-              color: KinektTheme.primaryContainer,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: KinektTheme.headlineSm.copyWith(
+                color: KinektTheme.primaryContainer,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           Text(
             sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: KinektTheme.bodySm.copyWith(
               color: KinektTheme.outline,
               fontSize: 10,

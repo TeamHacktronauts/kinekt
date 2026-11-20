@@ -159,7 +159,6 @@ class _TrainingTabState extends State<TrainingTab> {
       backgroundColor: KinektTheme.surface,
       appBar: KineticAppBar(
         streak: _dayStreak,
-        subtitle: 'Training',
         trailing: [
           GestureDetector(
             onTap: widget.onOpenPro,
@@ -184,7 +183,7 @@ class _TrainingTabState extends State<TrainingTab> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
         children: [
           _buildSearchBar(),
           const SizedBox(height: 14),

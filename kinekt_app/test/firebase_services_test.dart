@@ -33,6 +33,11 @@ void main() {
       expect(auth.displayName, isNotEmpty);
       expect(auth.currentUserId, isNotEmpty);
     });
+
+    test('signInWithGoogle throws clean exception when uninitialized', () async {
+      final auth = AuthService();
+      expect(() => auth.signInWithGoogle(), throwsA(isA<Exception>()));
+    });
   });
 
   group('FirestoreDataService & Offline Fallback Tests', () {

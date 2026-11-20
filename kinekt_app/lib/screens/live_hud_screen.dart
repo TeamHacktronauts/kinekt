@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import '../core/math/vector_math.dart';
 import '../core/theme/kinekt_theme.dart';
 import '../models/exercise_data.dart';
 import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/workout_vision_engine.dart';
 import '../widgets/kinetic_ui.dart';
+import '../widgets/runtime_debug_sheet.dart';
 import '../widgets/skeleton_custom_painter.dart';
 import 'post_set_summary_screen.dart';
 
@@ -48,7 +50,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
 
   bool _showTelemetryCard = true;
   bool _angleGuides = true;
-  bool _mirrorMode = false;
   bool _soundMuted = false;
   int _elapsedSeconds = 0;
   Timer? _sessionTimer;
@@ -76,6 +77,12 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
   Future<void> _initWorkflow() async {
     await _visionEngine.initialize();
 
+    // Quick single-sentence camera setup & body alignment audio cue on session launch
+    _visionEngine.ttsService.speakReflexCue(
+      'Place phone upright 2 meters away and step back until your whole body is in frame.',
+      force: true,
+    );
+
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || _visionEngine.isDisposed) {
         timer.cancel();
@@ -89,7 +96,7 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
         final exName =
             widget.exerciseItem?.displayNameWithSanskrit ?? widget.exercise.displayName;
         _visionEngine.ttsService
-            .speakReflexCue('Ready to go! Begin $exName', force: true);
+            .speakReflexCue('Body aligned! Begin $exName', force: true);
       }
     });
   }
@@ -189,19 +196,22 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
   Widget build(BuildContext context) {
     if (_isResting) return _buildRestScreen();
 
+    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
+      appBar: const KineticAppBar(streak: 5),
       body: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + bottomInset),
             children: [
               _buildSessionHeader(),
               const SizedBox(height: 10),
               _buildVisionPill(),
               const SizedBox(height: 12),
               _buildCameraViewport(),
+              const SizedBox(height: 12),
+              _buildCameraSetupAndAlignmentCard(),
               const SizedBox(height: 14),
               if (_showTelemetryCard) _buildTelemetryCard(),
               const SizedBox(height: 14),
@@ -262,7 +272,9 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
                 ],
               ),
               Text(
-                'Set 2 of 3 • 15 Reps',
+                _exItem.isHoldExercise
+                    ? 'Target • ${_exItem.defaultTarget}'
+                    : 'Target • ${_exItem.defaultTarget.replaceAll(RegExp(r'[^0-9]'), '')}x',
                 style: KinektTheme.labelSm.copyWith(
                   color: KinektTheme.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
@@ -272,18 +284,18 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
           ),
         ),
         _roundAction(
+          icon: Icons.terminal_rounded,
+          foreground: KinektTheme.primary,
+          onTap: () => RuntimeDebugSheet.show(context),
+        ),
+        const SizedBox(width: 6),
+        _roundAction(
           icon: _soundMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
           foreground: KinektTheme.primary,
           onTap: () {
             setState(() => _soundMuted = !_soundMuted);
             if (_soundMuted) _visionEngine.ttsService.stop();
           },
-        ),
-        const SizedBox(width: 6),
-        _roundAction(
-          icon: Icons.flip_camera_ios_rounded,
-          foreground: KinektTheme.onSurfaceVariant,
-          onTap: () => setState(() => _mirrorMode = !_mirrorMode),
         ),
         const SizedBox(width: 6),
         _roundAction(
@@ -387,10 +399,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
           fit: StackFit.expand,
           children: [
             _cameraFeed(),
-            if (_mirrorMode)
-              const DecoratedBox(
-                decoration: BoxDecoration(color: Colors.transparent),
-              ),
             ValueListenableBuilder(
               valueListenable: _visionEngine.landmarksNotifier,
               builder: (context, landmarks, _) {
@@ -539,6 +547,157 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // CAMERA SETUP & BODY ALIGNMENT CARD (Below Camera HUD)
+  // ---------------------------------------------------------------------------
+  Widget _buildCameraSetupAndAlignmentCard() {
+    return ValueListenableBuilder<Map<int, Point3D>>(
+      valueListenable: _visionEngine.landmarksNotifier,
+      builder: (context, landmarks, _) {
+        final bool isBodyVisible = landmarks.length >= 15;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: KinektTheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isBodyVisible
+                  ? const Color(0xFF34A853).withValues(alpha: 0.6)
+                  : KinektTheme.outlineVariant,
+              width: isBodyVisible ? 1.5 : 1.0,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x08000000),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isBodyVisible
+                          ? const Color(0xFFE6F4EA)
+                          : const Color(0xFFFEF7E0),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isBodyVisible
+                              ? Icons.check_circle_rounded
+                              : Icons.info_outline_rounded,
+                          size: 13,
+                          color: isBodyVisible
+                              ? const Color(0xFF137333)
+                              : const Color(0xFFB06000),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isBodyVisible
+                              ? 'BODY ALIGNED & READY'
+                              : 'POSITIONING IN PROGRESS',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                            color: isBodyVisible
+                                ? const Color(0xFF137333)
+                                : const Color(0xFFB06000),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () {
+                      _visionEngine.ttsService.speakReflexCue(
+                        'Place phone upright 2 meters away and step back until your whole body is in frame.',
+                        force: true,
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: KinektTheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.volume_up_rounded,
+                              size: 13, color: KinektTheme.primary),
+                          SizedBox(width: 4),
+                          Text(
+                            'Play Audio',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: KinektTheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // Camera Setup Message
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.phone_android_rounded,
+                      size: 16, color: Color(0xFF0066FF)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Place your phone upright 2 meters away at waist level for an optimal angle.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E293B),
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              // Body Alignment Message
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.accessibility_new_rounded,
+                      size: 16, color: Color(0xFF00875A)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Step back until your head, torso, and feet are completely visible inside the camera frame.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E293B),
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _cameraFeed() {
     return ValueListenableBuilder<bool>(
       valueListenable: _visionEngine.isCameraReadyNotifier,
@@ -555,13 +714,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
                 height: previewSize.width,
                 child: preview,
               ),
-            );
-          }
-          if (_mirrorMode) {
-            preview = Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.rotationY(3.1415926535),
-              child: preview,
             );
           }
           return preview;
@@ -663,7 +815,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
         final progress = target == 0
             ? 0.0
             : (state.repCount / target).clamp(0.0, 1.0);
-        final burned = 18 + state.repCount * 2;
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -757,34 +908,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _vitalTile(
-                      icon: Icons.favorite_rounded,
-                      iconBg: KinektTheme.secondaryFixed,
-                      iconColor: KinektTheme.secondary,
-                      label: 'Heart Rate',
-                      value: '138',
-                      unit: 'BPM (Z3)',
-                      unitColor: KinektTheme.secondary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _vitalTile(
-                      icon: Icons.local_fire_department_rounded,
-                      iconBg: KinektTheme.tertiaryFixed,
-                      iconColor: KinektTheme.tertiary,
-                      label: 'Burned',
-                      value: '$burned',
-                      unit: 'kcal',
-                      unitColor: KinektTheme.tertiary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
@@ -867,75 +990,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
     );
   }
 
-  Widget _vitalTile({
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
-    required String label,
-    required String value,
-    required String unit,
-    required Color unitColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: KinektTheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-            child: Icon(icon, size: 19, color: iconColor),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: KinektTheme.labelSm.copyWith(
-                    color: KinektTheme.onSurfaceVariant,
-                    fontSize: 8.5,
-                  ),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      value,
-                      style: KinektTheme.headlineSm.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    Flexible(
-                      child: Text(
-                        unit,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: KinektTheme.labelSm.copyWith(
-                          color: unitColor,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _safetyRow(String label, String status) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -1000,17 +1054,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
             color: KinektTheme.surfaceDim,
           ),
           _utilityToggle(
-            icon: Icons.videocam_rounded,
-            label: 'Mirror Mode',
-            active: _mirrorMode,
-            onTap: () => setState(() => _mirrorMode = !_mirrorMode),
-          ),
-          Container(
-            width: 1,
-            height: 12,
-            color: KinektTheme.surfaceDim,
-          ),
-          _utilityToggle(
             icon: Icons.analytics_rounded,
             label: 'Telemetry',
             active: _showTelemetryCard,
@@ -1064,9 +1107,9 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
                 backgroundColor: KinektTheme.primaryContainer,
                 shape: const StadiumBorder(),
               ),
-              icon: const Icon(Icons.pause_rounded, size: 20),
+              icon: const Icon(Icons.check_circle_rounded, size: 20),
               label: Text(
-                'PAUSE WORKOUT',
+                _exItem.isHoldExercise ? 'REST INTERVAL' : 'DONE (START REST)',
                 style: KinektTheme.labelLg.copyWith(
                   color: Colors.white,
                   fontSize: 12,
@@ -1151,11 +1194,12 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
   // ---------------------------------------------------------------------------
   Widget _buildRestScreen() {
     final next = _exItem;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
+      appBar: const KineticAppBar(streak: 5),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + bottomInset),
         children: [
           _buildNextExerciseCard(next),
           const SizedBox(height: 10),

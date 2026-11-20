@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 from pydantic import BaseModel, Field
 
 class ExerciseType(str, Enum):
@@ -29,6 +29,7 @@ class SessionTelemetry(BaseModel):
     sway_stability_score: Optional[float] = None
     detected_faults_summary: Dict[str, int] = Field(default_factory=dict)
     peak_rep_angles: Dict[str, float] = Field(default_factory=dict)
+    peak_skeleton_landmarks: Optional[Dict[str, Any]] = None
     key_frames: List[LandmarkFrame] = Field(default_factory=list)
     language: str = "en"  # "en", "hi", "bn", "hinglish"
     coach_code: Optional[str] = None

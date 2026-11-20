@@ -217,13 +217,9 @@ class _ReportTabState extends State<ReportTab> {
 
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: KineticAppBar(
-        title: 'KINETIC PULSE',
-        subtitle: 'REPORT',
-        streak: _dayStreak > 0 ? _dayStreak : 5,
-      ),
+      appBar: const KineticAppBar(showStreak: false),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
         children: [
           _buildMetrics(),
           const SizedBox(height: 16),

@@ -430,10 +430,13 @@ class _AddExercisesScreenState extends State<AddExercisesScreen> {
     final exercises = _selectedExercises;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-        children: [
+      appBar: const KineticAppBar(streak: 5),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+              16, 10, 16, 28 + MediaQuery.of(context).padding.bottom),
+          children: [
           _buildContextBar(),
           const SizedBox(height: 14),
           _buildSummaryCard(),
@@ -456,6 +459,7 @@ class _AddExercisesScreenState extends State<AddExercisesScreen> {
           const SizedBox(height: 18),
           _buildLaunchControls(),
         ],
+      ),
       ),
     );
   }
@@ -1545,23 +1549,26 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                 },
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: KinektTheme.primaryContainer,
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    'Done Adding',
-                    style: KinektTheme.labelLg.copyWith(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: KinektTheme.primaryContainer,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      'Done Adding',
+                      style: KinektTheme.labelLg.copyWith(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),

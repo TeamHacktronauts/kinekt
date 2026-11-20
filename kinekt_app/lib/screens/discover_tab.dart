@@ -217,9 +217,9 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final exercises = _filtered;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
+      appBar: const KineticAppBar(showStreak: false),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
         children: [
           _buildDiscoverHeader(),
           const SizedBox(height: 12),

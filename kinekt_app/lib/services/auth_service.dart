@@ -1,18 +1,28 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'consent_service.dart';
 
 /// Production-ready Firebase Authentication Service for Kinekt.
 /// Handles:
 /// - Anonymous Guest Sign-In (Instant onboarding, DPDP Act 2026 compliant)
 /// - Email & Password Authentication (dilip.dhara74@gmail.com / user accounts)
+/// - Native Google Sign-In with Play Services & OAuth
 /// - Account upgrading (converting anonymous session to authenticated account)
 /// - Seamless fallback when running offline or in unit-test harnesses.
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
+
+  static const String _serverClientId =
+      '356142525004-3o275oao5m6drurv1ma767tejh47bv3a.apps.googleusercontent.com';
+
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: _serverClientId,
+    scopes: ['email', 'profile'],
+  );
 
   FirebaseAuth? _auth;
   String? _cachedLocalUid;
@@ -149,6 +159,34 @@ class AuthService {
     }
   }
 
+  /// Sign in with Google Account (Native GoogleSignIn + Firebase Auth)
+  Future<UserCredential?> signInWithGoogle() async {
+    if (!isFirebaseAvailable) {
+      throw Exception('Firebase is not initialized. Please ensure network connection.');
+    }
+    try {
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) {
+        // User cancelled the sign-in flow
+        return null;
+      }
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final OAuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      final cred = await auth.signInWithCredential(credential);
+      debugPrint('[AuthService] Signed in with Google: ${cred.user?.email} (${cred.user?.uid})');
+      return cred;
+    } on FirebaseAuthException catch (e) {
+      debugPrint('[AuthService] Google Sign-In FirebaseAuthException: ${e.code} - ${e.message}');
+      rethrow;
+    } catch (e) {
+      debugPrint('[AuthService] Google Sign-In error: $e');
+      rethrow;
+    }
+  }
+
   /// Sign in anonymously for zero-friction start
   Future<UserCredential?> signInAnonymously() async {
     if (!isFirebaseAvailable) return null;
@@ -197,6 +235,9 @@ class AuthService {
   /// Sign out
   Future<void> signOut() async {
     if (!isFirebaseAvailable) return;
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
     await auth.signOut();
     // Re-sign anonymously to maintain guest state
     await signInAnonymously();

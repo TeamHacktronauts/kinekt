@@ -98,6 +98,7 @@ async def analyze_session(telemetry: SessionTelemetry, raw_payload_bytes: int) -
             Duration: {telemetry.duration_seconds}s
             Faults summary: {json.dumps(telemetry.detected_faults_summary)}
             Peak rep angles: {json.dumps(telemetry.peak_rep_angles)}
+            Peak skeleton landmarks: {json.dumps(telemetry.peak_skeleton_landmarks) if telemetry.peak_skeleton_landmarks else 'None'}
             Requested Language: {lang}
             Deterministic Form Score: {form_score}
             """

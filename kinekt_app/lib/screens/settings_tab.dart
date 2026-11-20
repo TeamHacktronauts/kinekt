@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/kinekt_theme.dart';
+import '../core/theme/leap_svg_vectors.dart';
 import '../models/session_telemetry.dart';
 import '../services/auth_service.dart';
 import '../services/consent_service.dart';
@@ -27,7 +28,6 @@ class SettingsTab extends StatefulWidget {
 }
 
 class _SettingsTabState extends State<SettingsTab> {
-  bool _syncHealthConnect = false;
   String _language = 'English (US)';
   int _restSeconds = 20;
   int _countdownSeconds = 10;
@@ -85,7 +85,7 @@ class _SettingsTabState extends State<SettingsTab> {
 
   void _openAuthSheet() {
     final emailController = TextEditingController(
-      text: _authService.currentEmail ?? '',
+      text: _authService.currentEmail ?? 'dilip.dhara74@gmail.com',
     );
     final passwordController = TextEditingController();
     bool busy = false;
@@ -149,13 +149,10 @@ class _SettingsTabState extends State<SettingsTab> {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
-                          'G',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: KinektTheme.primaryContainer,
-                          ),
+                        child: LeapSvgVectors.getSvg(
+                          LeapSvgVectors.googleSvg,
+                          width: 22,
+                          height: 22,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -170,7 +167,7 @@ class _SettingsTabState extends State<SettingsTab> {
                             Text(
                               authenticated
                                   ? 'Connected as ${_authService.currentEmail}'
-                                  : 'Sign in to sync workouts & rep histories',
+                                  : 'Sign in with Google to protect your workouts & data',
                               style: KinektTheme.bodySm.copyWith(
                                 color: KinektTheme.onSurfaceVariant,
                               ),
@@ -222,6 +219,93 @@ class _SettingsTabState extends State<SettingsTab> {
                       ),
                     ),
                   ] else ...[
+                    // Primary Google Sign-In Action
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: KinektTheme.outlineVariant),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x0A000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: busy
+                              ? null
+                              : () => run(() async {
+                                    try {
+                                      final cred = await _authService.signInWithGoogle();
+                                      if (cred != null) {
+                                        await _syncNow();
+                                      }
+                                    } catch (e) {
+                                      if (mounted) {
+                                        messenger.showSnackBar(
+                                          SnackBar(
+                                            content: Text('Google Sign-In: $e'),
+                                            backgroundColor: KinektTheme.error,
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  }),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                              horizontal: 16,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                LeapSvgVectors.getSvg(
+                                  LeapSvgVectors.googleSvg,
+                                  width: 20,
+                                  height: 20,
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'CONTINUE WITH GOOGLE',
+                                  style: KinektTheme.labelLg.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                    color: const Color(0xFF1F1F1F),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        const Expanded(
+                            child: Divider(color: KinektTheme.outlineVariant)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            'OR WITH EMAIL',
+                            style: KinektTheme.labelSm.copyWith(
+                              color: KinektTheme.outline,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const Expanded(
+                            child: Divider(color: KinektTheme.outlineVariant)),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
                     TextField(
                       controller: emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -472,9 +556,9 @@ class _SettingsTabState extends State<SettingsTab> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
+      appBar: const KineticAppBar(showStreak: false),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         children: [
           _buildPageHeader(),
           const SizedBox(height: 16),
@@ -515,15 +599,6 @@ class _SettingsTabState extends State<SettingsTab> {
                 ),
                 _divider(),
                 _settingTile(
-                  icon: Icons.flag_outlined,
-                  iconBg: const Color(0xFFDDF3FF),
-                  iconColor: const Color(0xFF0077B6),
-                  title: 'Suggest Other Features',
-                  subtitle: 'Vote on community roadmap items',
-                  onTap: () {},
-                ),
-                _divider(),
-                _settingTile(
                   icon: Icons.language_rounded,
                   iconBg: const Color(0xFFEDE7FF),
                   iconColor: const Color(0xFF6D4AE0),
@@ -536,19 +611,6 @@ class _SettingsTabState extends State<SettingsTab> {
                     fontSize: 9,
                   ),
                   onTap: _openLanguagePicker,
-                ),
-                _divider(),
-                _settingTile(
-                  icon: Icons.monitor_heart_outlined,
-                  iconBg: const Color(0xFFE3F0FF),
-                  iconColor: KinektTheme.primaryContainer,
-                  title: 'Sync to Health Connect',
-                  subtitle: 'Calorie burn & active heart rate sharing',
-                  trailing: Switch.adaptive(
-                    value: _syncHealthConnect,
-                    onChanged: (value) =>
-                        setState(() => _syncHealthConnect = value),
-                  ),
                 ),
               ],
             ),
@@ -592,22 +654,6 @@ class _SettingsTabState extends State<SettingsTab> {
                 _settingTile(
                   icon: Icons.feedback_outlined,
                   title: 'Send Feedback & Bug Report',
-                  onTap: () {},
-                ),
-                _divider(),
-                _settingTile(
-                  icon: Icons.block_rounded,
-                  iconBg: KinektTheme.secondaryFixed,
-                  iconColor: KinektTheme.secondary,
-                  title: 'Remove All Ads',
-                  subtitle: 'Lifetime ad-free experience',
-                  trailing: Text(
-                    r'$2.99',
-                    style: KinektTheme.labelMd.copyWith(
-                      color: KinektTheme.primaryContainer,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
                   onTap: () {},
                 ),
               ],
@@ -702,13 +748,10 @@ class _SettingsTabState extends State<SettingsTab> {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const Text(
-                  'G',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: KinektTheme.primaryContainer,
-                  ),
+                child: LeapSvgVectors.getSvg(
+                  LeapSvgVectors.googleSvg,
+                  width: 22,
+                  height: 22,
                 ),
               ),
               const SizedBox(width: 10),
@@ -810,6 +853,63 @@ class _SettingsTabState extends State<SettingsTab> {
               ],
             ),
           ),
+          if (!authenticated) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: KinektTheme.outlineVariant),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _isSyncing
+                      ? null
+                      : () async {
+                          setState(() => _isSyncing = true);
+                          try {
+                            final cred = await _authService.signInWithGoogle();
+                            if (cred != null) {
+                              await _syncNow();
+                            }
+                          } catch (e) {
+                            _openAuthSheet();
+                          } finally {
+                            if (mounted) setState(() => _isSyncing = false);
+                          }
+                        },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 9,
+                      horizontal: 12,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        LeapSvgVectors.getSvg(
+                          LeapSvgVectors.googleSvg,
+                          width: 18,
+                          height: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Sign in with Google to Auto-Sync',
+                          style: KinektTheme.labelSm.copyWith(
+                            color: const Color(0xFF1F1F1F),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1102,6 +1202,85 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
+  void _showPrivacyPolicy() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: KinektTheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'DPDP Act 2026 & Zero-Video Guarantee',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+        content: const SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Zero-Video-Upload Guarantee',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Kinekt operates strictly under the Digital Personal Data Protection (DPDP) Act 2026. '
+                'All camera frames are processed exclusively on-device in real-time RAM via Google ML Kit BlazePose. '
+                'Zero camera feeds, pictures, or video files are ever recorded, cached, or transmitted to any server. '
+                'Only anonymous, lightweight 33-point numeric kinematic coordinates (<=16KB) are synchronized with Cloud Firestore.',
+                style: TextStyle(fontSize: 12, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('CLOSE'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTermsOfService() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: KinektTheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'CDSCO 2026 General Movement Wellness Terms',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+        content: const SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'General Movement Wellness Notice',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Kinekt is an interactive home fitness and movement training tool. '
+                'It is intended strictly for general movement wellness and recreational conditioning under CDSCO 2026 guidelines. '
+                'It does not diagnose, treat, or replace professional medical guidance or physical therapy.',
+                style: TextStyle(fontSize: 12, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('CLOSE'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFooter() {
     return Column(
       children: [
@@ -1126,25 +1305,23 @@ class _SettingsTabState extends State<SettingsTab> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Privacy Policy',
-                style: KinektTheme.labelSm.copyWith(
-                    color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
+            GestureDetector(
+              onTap: _showPrivacyPolicy,
+              child: Text('Privacy Policy',
+                  style: KinektTheme.labelSm.copyWith(
+                      color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
+            ),
             const SizedBox(width: 8),
             Text('•',
                 style: KinektTheme.labelSm.copyWith(
                     color: KinektTheme.outline, fontSize: 8.5)),
             const SizedBox(width: 8),
-            Text('Terms of Service',
-                style: KinektTheme.labelSm.copyWith(
-                    color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
-            const SizedBox(width: 8),
-            Text('•',
-                style: KinektTheme.labelSm.copyWith(
-                    color: KinektTheme.outline, fontSize: 8.5)),
-            const SizedBox(width: 8),
-            Text('Open Source Licenses',
-                style: KinektTheme.labelSm.copyWith(
-                    color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
+            GestureDetector(
+              onTap: _showTermsOfService,
+              child: Text('Terms of Service',
+                  style: KinektTheme.labelSm.copyWith(
+                      color: KinektTheme.onSurfaceVariant, fontSize: 8.5)),
+            ),
           ],
         ),
       ],

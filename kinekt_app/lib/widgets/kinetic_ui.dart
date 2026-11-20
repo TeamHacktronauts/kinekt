@@ -273,32 +273,28 @@ class KineticLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: Image.network(
-        KineticImages.logo,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height * 0.28),
+      child: Image.asset(
+        'assets/images/kinekt_icon.png',
+        width: height,
         height: height,
         fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: height,
-              height: height,
-              decoration: BoxDecoration(
-                color: KinektTheme.primaryContainer,
-                borderRadius: BorderRadius.circular(height * 0.28),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'K',
-                style: KinektTheme.headlineSm.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+        errorBuilder: (_, _, _) => Container(
+          width: height,
+          height: height,
+          decoration: BoxDecoration(
+            color: KinektTheme.primaryContainer,
+            borderRadius: BorderRadius.circular(height * 0.28),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            'K',
+            style: KinektTheme.headlineSm.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -344,7 +340,7 @@ class KineticAvatar extends StatelessWidget {
 /// Global top bar from the HTML: logo, HOME WORKOUT / Training, streak, PRO, avatar.
 class KineticAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final int streak;
   final bool showStreak;
   final bool showPro;
@@ -353,8 +349,8 @@ class KineticAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const KineticAppBar({
     super.key,
-    this.title = 'HOME WORKOUT',
-    this.subtitle = 'Training',
+    this.title = 'Kinekt',
+    this.subtitle,
     this.streak = 5,
     this.showStreak = true,
     this.showPro = true,
@@ -403,23 +399,25 @@ class KineticAppBar extends StatelessWidget implements PreferredSizeWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: KinektTheme.headlineSm.copyWith(
-                          fontSize: 17,
-                          height: 1.05,
+                          fontSize: 18,
+                          height: 1.1,
                           color: KinektTheme.primaryContainer,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: KinektTheme.labelSm.copyWith(
-                          color: KinektTheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
+                      if (subtitle != null && subtitle!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: KinektTheme.labelSm.copyWith(
+                            color: KinektTheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "356142525004-nshh8vds4qmshh8euell6c4h1uc0vqec.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kinekt.kinekt_app",
+            "certificate_hash": "bfc1c20361f27b8d1401a7a9cc95f1f6aa497296"
+          }
+        },
+        {
           "client_id": "356142525004-3o275oao5m6drurv1ma767tejh47bv3a.apps.googleusercontent.com",
           "client_type": 3
         }

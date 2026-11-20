@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import '../core/math/vector_math.dart';
 import '../core/theme/kinekt_theme.dart';
 import '../core/theme/leap_svg_vectors.dart';
 import '../models/exercise_data.dart';
@@ -7,9 +9,12 @@ import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/fitness_data_service.dart';
 import '../services/tts_service.dart';
-import 'post_set_summary_screen.dart';
+import '../services/workout_vision_engine.dart';
 import '../widgets/exercise_anatomy_modal.dart';
 import '../widgets/kinetic_ui.dart';
+import '../widgets/runtime_debug_sheet.dart';
+import '../widgets/skeleton_custom_painter.dart';
+import 'post_set_summary_screen.dart';
 
 enum WorkoutPlayerState {
   readyToGo,
@@ -61,13 +66,17 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
   int _completedReps = 0;
   int _targetReps = 16;
   bool _isTimedExercise = false;
+  int _targetHoldSeconds = 30;
   int _restSeconds = 20;
   bool _isPlaying = true;
   Timer? _timer;
+  int _totalRoutineReps = 0;
 
   // AI Camera & Audio state
   bool _isAiCameraMode = false;
   bool _isSoundEnabled = true;
+  bool _isCameraInitializing = false;
+  WorkoutVisionEngine? _visionEngine;
 
   // Total session tracking
   final Stopwatch _sessionStopwatch = Stopwatch();
@@ -92,11 +101,60 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     _startReadyCountdown();
   }
 
+  Future<void> _initAiCamera() async {
+    if (_visionEngine != null) return;
+    setState(() => _isCameraInitializing = true);
+    final engine = WorkoutVisionEngine(
+      exercise: _currentExercise.mappedExerciseType,
+      exerciseItem: _currentExercise,
+      preferredLanguage: widget.userConsent?.preferredLanguage ?? 'en',
+    );
+    await engine.initialize();
+    if (!mounted) {
+      engine.dispose();
+      return;
+    }
+    _visionEngine = engine;
+    _visionEngine!.exerciseStateNotifier.addListener(_onAiStateChanged);
+    setState(() => _isCameraInitializing = false);
+  }
+
+  void _onAiStateChanged() {
+    if (!mounted || !_isPlaying || _state != WorkoutPlayerState.activeExercise || _visionEngine == null) return;
+    final state = _visionEngine!.exerciseStateNotifier.value;
+    if (!_isTimedExercise) {
+      if (state.repCount > _completedReps) {
+        setState(() {
+          _completedReps = state.repCount;
+          if (_completedReps >= _targetReps) {
+            _onExerciseCompleted();
+          }
+        });
+      }
+    } else {
+      if (state.holdSeconds > 0) {
+        final remaining = (_targetHoldSeconds - state.holdSeconds.toInt()).clamp(0, 999);
+        if (remaining != _activeSeconds) {
+          setState(() {
+            _activeSeconds = remaining;
+            if (_activeSeconds <= 0) {
+              _onExerciseCompleted();
+            }
+          });
+        }
+      }
+    }
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
     _sessionStopwatch.stop();
     _ttsService.stop();
+    if (_visionEngine != null) {
+      _visionEngine!.exerciseStateNotifier.removeListener(_onAiStateChanged);
+      _visionEngine!.dispose();
+    }
     super.dispose();
   }
 
@@ -104,17 +162,23 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     if (index >= _exerciseList.length) return;
     final ex = _exerciseList[index];
 
-    _isTimedExercise = ex.isHoldExercise || ex.defaultTarget.toLowerCase().contains('second') || ex.defaultTarget.toLowerCase().contains('s hold');
+    final targetStr = ex.defaultTarget.toLowerCase();
+    _isTimedExercise = ex.isHoldExercise ||
+        targetStr.contains('second') ||
+        targetStr.contains('s hold') ||
+        targetStr.contains('min') ||
+        targetStr.contains(':');
 
     // Parse target reps or duration
     if (_isTimedExercise) {
       final match = RegExp(r'(\d+)').firstMatch(ex.defaultTarget);
-      _activeSeconds = match != null ? int.tryParse(match.group(1)!) ?? 30 : 30;
+      _targetHoldSeconds = match != null ? int.tryParse(match.group(1)!) ?? 30 : 30;
+      _activeSeconds = _targetHoldSeconds;
     } else {
       final match = RegExp(r'(\d+)').firstMatch(ex.defaultTarget);
       _targetReps = match != null ? int.tryParse(match.group(1)!) ?? 16 : 16;
-      _completedReps = 0;
-      _activeSeconds = _targetReps * 3; // Estimated pace: 3s per rep
+      _completedReps = _targetReps;
+      _activeSeconds = 0; // Untimed: user works at own pace
     }
   }
 
@@ -149,34 +213,37 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     });
 
     _ttsService.speakReflexCue('Start ${_currentExercise.name}!', force: true);
+    _visionEngine?.resumeProcessing();
 
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      if (!_isPlaying) return;
+    // Timed exercises run a countdown timer.
+    // When timer ends (reaches 0), the rest timer starts immediately.
+    if (_isTimedExercise) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted) return;
+        if (!_isPlaying) return;
 
-      if (_activeSeconds > 1) {
-        setState(() => _activeSeconds--);
-        if (_activeSeconds == 10) {
-          _ttsService.speakReflexCue('10 seconds remaining, keep going!');
+        if (_activeSeconds > 1) {
+          setState(() => _activeSeconds--);
+          if (_activeSeconds == 10) {
+            _ttsService.speakReflexCue('10 seconds remaining, keep going!');
+          }
+        } else {
+          _timer?.cancel();
+          // Timer ended -> rest timer starts immediately!
+          _onExerciseCompleted();
         }
-      } else {
-        _timer?.cancel();
-        _onExerciseCompleted();
-      }
-    });
-  }
-
-  void _incrementRep() {
-    setState(() {
-      _completedReps++;
-      if (_completedReps >= _targetReps) {
-        _onExerciseCompleted();
-      }
-    });
+      });
+    }
+    // For rep-based exercises (e.g. 16x), no artificial countdown timer runs.
+    // The user performs their total reps and presses the DONE button when done,
+    // which immediately begins the rest timer.
   }
 
   void _onExerciseCompleted() {
     _timer?.cancel();
+    if (!_isTimedExercise) {
+      _totalRoutineReps += _targetReps;
+    }
     if (_currentIdx + 1 < _exerciseList.length) {
       _startRestInterval();
     } else {
@@ -186,6 +253,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
 
   void _startRestInterval() {
     _timer?.cancel();
+    _visionEngine?.pauseProcessing();
     setState(() {
       _state = WorkoutPlayerState.restInterval;
       _restSeconds = 20;
@@ -212,6 +280,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       _loadExerciseState(_currentIdx);
       _state = WorkoutPlayerState.readyToGo;
     });
+    _visionEngine?.switchExercise(_currentExercise);
     _startReadyCountdown();
   }
 
@@ -223,6 +292,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
         _loadExerciseState(_currentIdx);
         _state = WorkoutPlayerState.readyToGo;
       });
+      _visionEngine?.switchExercise(_currentExercise);
       _startReadyCountdown();
     }
   }
@@ -243,19 +313,32 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
 
   void _togglePlayPause() {
     setState(() => _isPlaying = !_isPlaying);
+    if (_isPlaying) {
+      _visionEngine?.resumeProcessing();
+    } else {
+      _visionEngine?.pauseProcessing();
+    }
   }
 
-  void _toggleAiCamera() {
+  Future<void> _toggleAiCamera() async {
     setState(() => _isAiCameraMode = !_isAiCameraMode);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(_isAiCameraMode
-            ? 'AI Live Pose Tracking Active (MediaPipe Vision)'
-            : 'Switched to Mannequin Vector Animation'),
-        duration: const Duration(seconds: 1),
-        backgroundColor: KinektTheme.leapBlue,
-      ),
-    );
+    if (_isAiCameraMode) {
+      await _initAiCamera();
+      _visionEngine?.resumeProcessing();
+    } else {
+      _visionEngine?.pauseProcessing();
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_isAiCameraMode
+              ? 'BlazePose 33-Landmark AI Vision Engine Active'
+              : 'Switched to Mannequin Vector Animation'),
+          duration: const Duration(seconds: 1),
+          backgroundColor: KinektTheme.leapBlue,
+        ),
+      );
+    }
   }
 
   void _toggleSound() {
@@ -351,7 +434,9 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
 
     final elapsedSeconds = _sessionStopwatch.elapsed.inSeconds;
     final durationSec = elapsedSeconds > 0 ? elapsedSeconds : 180;
-    final totalReps = _completedReps > 0 ? _completedReps : _exerciseList.length * 12;
+    final totalReps = _totalRoutineReps > 0
+        ? _totalRoutineReps
+        : (_completedReps > 0 ? _completedReps : _exerciseList.length * 12);
     final burnedCalories = widget.routine?.estimatedCalories ?? (durationSec * 0.14 + totalReps * 0.7).round();
 
     // Persist completed workout to FitnessDataService
@@ -362,15 +447,24 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       reps: totalReps,
     );
 
-    final telemetry = SessionTelemetry(
-      sessionId: 'session_${DateTime.now().millisecondsSinceEpoch}',
-      userId: 'user_anonymous',
-      exercise: _currentExercise.mappedExerciseType,
-      totalReps: totalReps,
-      durationSeconds: durationSec.toDouble(),
-      detectedFaultsSummary: const {},
-      language: widget.userConsent?.preferredLanguage ?? 'en',
-    );
+    final telemetry = _visionEngine != null
+        ? _visionEngine!.buildSessionTelemetry(
+            userId: 'user_anonymous',
+            coachCode: widget.userConsent?.linkedCoachCode,
+          )
+        : SessionTelemetry(
+            sessionId: 'session_${DateTime.now().millisecondsSinceEpoch}',
+            userId: 'user_anonymous',
+            exercise: _currentExercise.mappedExerciseType,
+            totalReps: totalReps,
+            durationSeconds: durationSec.toDouble(),
+            detectedFaultsSummary: const {},
+            language: widget.userConsent?.preferredLanguage ?? 'en',
+          );
+
+    final peakWireframe = _visionEngine?.peakWireframeLandmarks.isNotEmpty == true
+        ? _visionEngine!.peakWireframeLandmarks
+        : (_visionEngine?.landmarksNotifier.value ?? const <int, Point3D>{});
 
     if (!mounted) return;
 
@@ -378,7 +472,9 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       MaterialPageRoute(
         builder: (_) => PostSetSummaryScreen(
           telemetry: telemetry,
-          peakWireframe: const {},
+          peakWireframe: peakWireframe,
+          peakWireframeImageSize: _visionEngine?.currentImageSize ?? const Size(1, 1),
+          peakWireframeScale: _visionEngine?.currentScale ?? 1.0,
           userConsent: widget.userConsent ?? const UserConsent(),
           consentService: widget.consentService ?? ConsentService(),
         ),
@@ -391,9 +487,10 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       _timer?.cancel();
       setState(() {
         _currentIdx--;
-        _completedReps = 0;
-        _activeSeconds = 30;
+        _loadExerciseState(_currentIdx);
+        _state = WorkoutPlayerState.readyToGo;
       });
+      _visionEngine?.switchExercise(_currentExercise);
       _startReadyCountdown();
     }
   }
@@ -460,6 +557,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                     onTap: () {
                       setState(() {
                         _exerciseList[_currentIdx] = alt;
+                        _loadExerciseState(_currentIdx);
                       });
                       Navigator.of(ctx).pop();
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -612,17 +710,19 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                     ),
                     const SizedBox(height: 6),
 
-                    // Target badge (e.g. 16 Reps or 30s Hold)
+                    // Target badge (e.g. 16x or 00:30)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        ex.defaultTarget.toUpperCase(),
+                        _isTimedExercise
+                            ? '00:${_targetHoldSeconds.toString().padLeft(2, '0')} HOLD'
+                            : '${_targetReps}x REPS',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w800,
                           color: KinektTheme.leapBlue,
                           letterSpacing: 0.5,
@@ -707,7 +807,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                 children: [
                   _isAiCameraMode
                       ? Container(
-                          margin: const EdgeInsets.all(16),
+                          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
                             color: const Color(0xFF0F172A),
                             borderRadius: BorderRadius.circular(24),
@@ -715,68 +815,163 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                                 color: KinektTheme.leapBlue.withValues(alpha: 0.8),
                                 width: 2),
                           ),
+                          clipBehavior: Clip.antiAlias,
                           child: Stack(
+                            fit: StackFit.expand,
                             alignment: Alignment.center,
                             children: [
-                              Opacity(
-                                opacity: 0.35,
-                                child: Center(
-                                  child: LeapSvgVectors.getSvg(
-                                    _getExerciseVector(ex),
-                                    width: 220,
-                                    height: 220,
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                top: 14,
-                                left: 14,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF22C55E)
-                                        .withValues(alpha: 0.25),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                        color: const Color(0xFF22C55E)),
-                                  ),
-                                  child: const Row(
+                              if (_isCameraInitializing)
+                                const Center(
+                                  child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.fiber_manual_record,
-                                          color: Color(0xFF22C55E), size: 10),
-                                      SizedBox(width: 6),
+                                      CircularProgressIndicator(color: KinektTheme.leapBlue),
+                                      SizedBox(height: 12),
                                       Text(
-                                        'AI POSE TRACKER LIVE',
+                                        'INITIALIZING BLAZEPOSE CAMERA...',
                                         style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w900,
-                                          color: Color(0xFF22C55E),
-                                          letterSpacing: 0.8,
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.6,
                                         ),
                                       ),
                                     ],
                                   ),
+                                )
+                              else if (_visionEngine != null &&
+                                  _visionEngine!.cameraController != null &&
+                                  _visionEngine!.cameraController!.value.isInitialized)
+                                CameraPreview(_visionEngine!.cameraController!)
+                              else
+                                Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.videocam_outlined, color: Colors.white54, size: 48),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Camera ready for ${_currentExercise.name}',
+                                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              if (_visionEngine != null)
+                                ValueListenableBuilder<Map<int, Point3D>>(
+                                  valueListenable: _visionEngine!.landmarksNotifier,
+                                  builder: (context, landmarks, _) {
+                                    return ValueListenableBuilder<ExerciseState>(
+                                      valueListenable: _visionEngine!.exerciseStateNotifier,
+                                      builder: (context, state, _) {
+                                        return CustomPaint(
+                                          painter: SkeletonCustomPainter(
+                                            landmarks: landmarks,
+                                            activeFaults: state.activeFaults,
+                                            isNormalized: true,
+                                            showTargetGuides: true,
+                                            imageSize: _visionEngine!.currentImageSize,
+                                            scale: _visionEngine!.currentScale,
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+                              // Status & Fault Pill Overlay
                               Positioned(
-                                bottom: 14,
-                                left: 14,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black54,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    'Trigger: ${ex.triggerJoint}',
-                                    style: const TextStyle(
-                                        fontSize: 11, color: Colors.white70),
-                                  ),
+                                top: 12,
+                                left: 12,
+                                right: 12,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF22C55E).withValues(alpha: 0.9),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.fiber_manual_record, color: Colors.white, size: 10),
+                                          SizedBox(width: 5),
+                                          Text(
+                                            'BLAZEPOSE 33-JOINT LIVE',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
+                                              letterSpacing: 0.6,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (_visionEngine != null)
+                                      ValueListenableBuilder<ExerciseState>(
+                                        valueListenable: _visionEngine!.exerciseStateNotifier,
+                                        builder: (context, state, _) {
+                                          if (state.activeFaults.isEmpty) {
+                                            return Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black54,
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: const Text(
+                                                'FORM: ALIGNED',
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Color(0xFF22C55E),
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: KinektTheme.coralFault,
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              state.activeFaults.first.replaceAll('_', ' ').toUpperCase(),
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w900,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                  ],
                                 ),
                               ),
+                              // Framing cue at bottom
+                              if (_visionEngine != null)
+                                Positioned(
+                                  bottom: 12,
+                                  left: 12,
+                                  child: ValueListenableBuilder<String>(
+                                    valueListenable: _visionEngine!.framingNotifier,
+                                    builder: (context, cue, _) {
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black54,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          cue,
+                                          style: const TextStyle(fontSize: 11, color: Colors.white70),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
                             ],
                           ),
                         )
@@ -830,45 +1025,52 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Display: Timed Countdown OR Reps Counter
+                  // Display: Timed Countdown OR Total Reps
                   if (_isTimedExercise) ...[
                     Text(
                       timerString,
                       style: const TextStyle(
-                        fontSize: 56,
+                        fontSize: 60,
                         fontWeight: FontWeight.w900,
                         color: KinektTheme.textBlack,
-                        letterSpacing: 1.5,
+                        letterSpacing: 2.0,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'COUNTDOWN TIMER',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF6B7280),
+                        letterSpacing: 1.2,
                       ),
                     ),
                   ] else ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '$_completedReps',
-                          style: const TextStyle(
-                            fontSize: 56,
-                            fontWeight: FontWeight.w900,
-                            color: KinektTheme.leapBlue,
-                          ),
-                        ),
-                        Text(
-                          ' / $_targetReps',
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF9CA3AF),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      '${_targetReps}x',
+                      style: const TextStyle(
+                        fontSize: 60,
+                        fontWeight: FontWeight.w900,
+                        color: KinektTheme.leapBlue,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'TOTAL REPS',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF6B7280),
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 32),
 
-                  // Player Controls: Prev, Play/Pause, Next
+                  // Player Controls: Prev, Center Action (Pause/Resume for Timed OR Done for Reps), Next
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Row(
@@ -891,56 +1093,55 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                         ),
                         const SizedBox(width: 16),
 
-                        // Center Action: Play/Pause (or Tap to count Rep!)
+                        // Center Action:
+                        // For Timed: PAUSE / RESUME button
+                        // For Reps: prominent DONE button (when pressed, rest timer begins)
                         InkWell(
-                          onTap: _isTimedExercise ? _togglePlayPause : _incrementRep,
+                          onTap: _isTimedExercise ? _togglePlayPause : _onExerciseCompleted,
                           borderRadius: BorderRadius.circular(28),
                           child: Container(
-                            width: 150,
+                            width: 160,
                             height: 56,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F3F6),
+                              color: _isTimedExercise
+                                  ? const Color(0xFFF1F3F6)
+                                  : KinektTheme.leapBlue,
                               borderRadius: BorderRadius.circular(28),
-                            ),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Positioned(
-                                  left: 0,
-                                  top: 0,
-                                  bottom: 0,
-                                  child: Container(
-                                    width: 8,
-                                    decoration: const BoxDecoration(
-                                      color: KinektTheme.leapBlue,
-                                      borderRadius: BorderRadius.horizontal(
-                                          left: Radius.circular(28)),
-                                    ),
-                                  ),
-                                ),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      _isTimedExercise
-                                          ? (_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded)
-                                          : Icons.check_circle_outline_rounded,
-                                      size: 26,
-                                      color: KinektTheme.leapBlue,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      _isTimedExercise
-                                          ? (_isPlaying ? 'PAUSE' : 'RESUME')
-                                          : '+1 REP',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w900,
-                                        color: KinektTheme.textBlack,
-                                        letterSpacing: 0.5,
+                              boxShadow: _isTimedExercise
+                                  ? null
+                                  : const [
+                                      BoxShadow(
+                                        color: Color(0x330066FF),
+                                        blurRadius: 14,
+                                        offset: Offset(0, 4),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _isTimedExercise
+                                      ? (_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded)
+                                      : Icons.check_circle_rounded,
+                                  size: 26,
+                                  color: _isTimedExercise
+                                      ? KinektTheme.leapBlue
+                                      : Colors.white,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _isTimedExercise
+                                      ? (_isPlaying ? 'PAUSE' : 'RESUME')
+                                      : 'DONE',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                    color: _isTimedExercise
+                                        ? KinektTheme.textBlack
+                                        : Colors.white,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
                               ],
                             ),
@@ -966,6 +1167,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                       ],
                     ),
                   ),
+                  SizedBox(height: 16 + MediaQuery.of(context).padding.bottom),
                 ],
               ),
             ),
@@ -991,12 +1193,13 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
             'Transverse Abdominis',
           ]
         : nextEx.targetMuscles.take(3).toList();
+    final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5, subtitle: 'Training'),
+      appBar: const KineticAppBar(streak: 5),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+        padding: EdgeInsets.fromLTRB(16, 10, 16, 28 + bottomInset),
         children: [
           _restNextExerciseCard(nextEx, target, isHold),
           const SizedBox(height: 10),
@@ -1845,6 +2048,12 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
         onPressed: () => Navigator.of(context).pop(),
       ),
       actions: [
+        IconButton(
+          icon: const Icon(Icons.terminal_rounded, size: 22),
+          color: const Color(0xFF6B7280),
+          tooltip: 'Runtime Diagnostics & Logs',
+          onPressed: () => RuntimeDebugSheet.show(context),
+        ),
         IconButton(
           icon: Icon(_isAiCameraMode ? Icons.videocam_rounded : Icons.videocam_outlined),
           color: _isAiCameraMode ? KinektTheme.leapBlue : const Color(0xFF6B7280),

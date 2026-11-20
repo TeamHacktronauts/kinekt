@@ -25,23 +25,29 @@ class AuditCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: KinektTheme.emeraldAligned.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: KinektTheme.emeraldAligned.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.verified_user_outlined, color: KinektTheme.emeraldAligned, size: 18),
                     ),
-                    child: const Icon(Icons.verified_user_outlined, color: KinektTheme.emeraldAligned, size: 18),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Privacy & Cloud Stewardship',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Privacy & Cloud Stewardship',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -50,7 +56,7 @@ class AuditCard extends StatelessWidget {
                   border: Border.all(color: Colors.white12),
                 ),
                 child: const Text(
-                  'DPDP 2026 Verified',
+                  'DPDP 2026',
                   style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: KinektTheme.emeraldAligned),
                 ),
               ),

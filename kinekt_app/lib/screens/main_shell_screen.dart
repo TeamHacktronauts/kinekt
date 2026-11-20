@@ -48,13 +48,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
@@ -80,7 +82,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             ),
             const SizedBox(height: 14),
             const Text(
-              'HOME WORKOUT PRO',
+              'KINEKT PRO',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
@@ -125,6 +127,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             const SizedBox(height: 12),
           ],
         ),
+      ),
       ),
     );
   }

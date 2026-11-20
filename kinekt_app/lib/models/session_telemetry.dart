@@ -1,3 +1,5 @@
+import '../core/math/vector_math.dart';
+
 enum ExerciseType {
   bodyweightSquat('bodyweight_squat', 'Bodyweight Squat', 'Bodyweight Strength', false),
   pushUp('push_up', 'Push-Up', 'Bodyweight Strength', false),
@@ -97,6 +99,7 @@ class SessionTelemetry {
   final double? swayStabilityScore;
   final Map<String, int> detectedFaultsSummary;
   final Map<String, double> peakRepAngles;
+  final Map<String, dynamic>? peakSkeletonLandmarks;
   final List<LandmarkFrame> keyFrames;
   final String language;
   final String? coachCode;
@@ -112,10 +115,38 @@ class SessionTelemetry {
     this.swayStabilityScore,
     this.detectedFaultsSummary = const {},
     this.peakRepAngles = const {},
+    this.peakSkeletonLandmarks,
     this.keyFrames = const [],
     this.language = 'en',
     this.coachCode,
   });
+
+  static Map<String, dynamic> landmarksToJson(Map<int, Point3D> landmarks) {
+    return landmarks.map((k, v) => MapEntry(k.toString(), {
+          'x': double.parse(v.x.toStringAsFixed(4)),
+          'y': double.parse(v.y.toStringAsFixed(4)),
+          'z': double.parse(v.z.toStringAsFixed(4)),
+          'likelihood': double.parse(v.likelihood.toStringAsFixed(3)),
+          'visible': v.visible,
+        }));
+  }
+
+  static Map<int, Point3D> landmarksFromJson(Map<String, dynamic> json) {
+    return json.map((k, v) {
+      final idx = int.tryParse(k) ?? 0;
+      final m = v as Map<String, dynamic>;
+      return MapEntry(
+        idx,
+        Point3D(
+          (m['x'] as num).toDouble(),
+          (m['y'] as num).toDouble(),
+          (m['z'] as num? ?? 0.0).toDouble(),
+          (m['likelihood'] as num? ?? 1.0).toDouble(),
+          m['visible'] as bool? ?? true,
+        ),
+      );
+    });
+  }
 
   Map<String, dynamic> toJson() => {
         'session_id': sessionId,
@@ -128,6 +159,7 @@ class SessionTelemetry {
         if (swayStabilityScore != null) 'sway_stability_score': swayStabilityScore,
         'detected_faults_summary': detectedFaultsSummary,
         'peak_rep_angles': peakRepAngles,
+        if (peakSkeletonLandmarks != null) 'peak_skeleton_landmarks': peakSkeletonLandmarks,
         'key_frames': keyFrames.map((f) => f.toJson()).toList(),
         'language': language,
         if (coachCode != null) 'coach_code': coachCode,

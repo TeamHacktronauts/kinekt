@@ -104,7 +104,6 @@ class _CustomWorkoutScreenState extends State<CustomWorkoutScreen> {
       backgroundColor: KinektTheme.surface,
       appBar: KineticAppBar(
         streak: 5,
-        subtitle: 'Training',
         leading: KineticIconCircle(
           icon: Icons.arrow_back_rounded,
           background: KinektTheme.surfaceContainerLow,
@@ -217,7 +216,8 @@ class _CustomWorkoutScreenState extends State<CustomWorkoutScreen> {
   // ---------------------------------------------------------------------------
   Widget _buildCustomRoutinesList() {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      padding: EdgeInsets.fromLTRB(
+          16, 14, 16, 28 + MediaQuery.of(context).padding.bottom),
       children: [
         Row(
           children: [

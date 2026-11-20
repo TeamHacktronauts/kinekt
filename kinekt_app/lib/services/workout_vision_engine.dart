@@ -22,6 +22,7 @@ import '../models/exercise_data.dart';
 import '../models/session_telemetry.dart';
 import 'imu_calibration_service.dart';
 import 'pose_detector_service.dart';
+import 'runtime_log_service.dart';
 import 'tts_service.dart';
 
 /// Clean Biomechanics & Vision Engine for Kinekt.
@@ -36,11 +37,11 @@ import 'tts_service.dart';
 ///
 /// Pure separation of AI/ML concerns from the UI layer.
 class WorkoutVisionEngine {
-  final ExerciseType exercise;
-  final ExerciseItem? exerciseItem;
+  ExerciseType exercise;
+  ExerciseItem? exerciseItem;
   final String preferredLanguage;
 
-  late final ExerciseDetector _detector;
+  late ExerciseDetector _detector;
   final PoseDetectorService _poseService = PoseDetectorService();
   final ImuCalibrationService _imuService = ImuCalibrationService();
   final TtsService _ttsService = TtsService();
@@ -70,6 +71,8 @@ class WorkoutVisionEngine {
   Timer? _simulationLoopTimer;
   double _simTime = 0.0;
   StreamSubscription? _imuSubscription;
+  int _debugFrameCount = 0;
+  double _lastDebugFpsTime = 0.0;
 
   static const Map<DeviceOrientation, int> _deviceOrientationRotations = {
     DeviceOrientation.portraitUp: 0,
@@ -151,6 +154,7 @@ class WorkoutVisionEngine {
 
   /// Initializes hardware sensors, TTS, and camera pipeline
   Future<void> initialize() async {
+    RuntimeLogService().log('SYSTEM', 'Initializing WorkoutVisionEngine for ${exercise.displayName} (Vernacular: $preferredLanguage)');
     await _ttsService.init(preferredLanguage);
 
     _imuService.startCalibration();
@@ -166,6 +170,7 @@ class WorkoutVisionEngine {
 
   Future<void> _startPosePipeline() async {
     _poseService.initialize();
+    RuntimeLogService().log('BLAZEPOSE', 'ML Kit BlazePose initialized (Stream mode, volatile RAM)');
 
     try {
       final cameras = await availableCameras();
@@ -186,6 +191,7 @@ class WorkoutVisionEngine {
         if (!_isDisposed) {
           _cameraController = controller;
           isCameraReadyNotifier.value = true;
+          RuntimeLogService().log('SYSTEM', 'Camera controller ready: ${frontCamera.name} (NV21, Medium)');
           _startCameraStream();
           return;
         } else {
@@ -193,7 +199,7 @@ class WorkoutVisionEngine {
         }
       }
     } catch (e) {
-      debugPrint('Physical camera init exception: $e');
+      RuntimeLogService().log('SYSTEM', 'Camera init exception: $e', level: LogLevel.error);
     }
   }
 
@@ -220,6 +226,18 @@ class WorkoutVisionEngine {
         if (_isDisposed) return;
 
         if (result.status == PoseFrameStatus.ok && result.landmarks.isNotEmpty) {
+          _debugFrameCount++;
+          if (timestampSeconds - _lastDebugFpsTime >= 2.0) {
+            final fps = _debugFrameCount / (timestampSeconds - _lastDebugFpsTime);
+            RuntimeLogService().log(
+              'BLAZEPOSE',
+              'Tracking 33 landmarks @ ${fps.toStringAsFixed(1)} FPS (Angle: ${exerciseStateNotifier.value.currentAngle.toStringAsFixed(0)}°)',
+              level: LogLevel.info,
+            );
+            _debugFrameCount = 0;
+            _lastDebugFpsTime = timestampSeconds;
+          }
+
           final newState = _detector.processFrame(result.landmarks, timestampSeconds);
           _handleDetectorAudioFeedback(newState);
 
@@ -351,10 +369,25 @@ class WorkoutVisionEngine {
     final oldState = exerciseStateNotifier.value;
     if (newState.repCount > oldState.repCount) {
       _ttsService.speakReflexCue('${newState.repCount}', force: true);
+      RuntimeLogService().log(
+        'BIOMECHANICS',
+        'Rep #${newState.repCount} complete! Angle: ${newState.currentAngle.toStringAsFixed(1)}°',
+        level: LogLevel.success,
+      );
     } else if (newState.activeFaults.isNotEmpty &&
         (newState.activeFaults.first != oldState.activeFaults.firstOrNull)) {
       final cue = _getVernacularCue(newState.activeFaults.first, preferredLanguage);
       _ttsService.speakReflexCue(cue);
+      RuntimeLogService().log(
+        'FAULT',
+        'Fault triggered: "${newState.activeFaults.first}" -> Sticks RED + Dotted Alignment Guide shown',
+        level: LogLevel.warning,
+      );
+      RuntimeLogService().log(
+        'TTS',
+        'Reflex cue spoken: "$cue" ($preferredLanguage)',
+        level: LogLevel.info,
+      );
     }
   }
 
@@ -381,12 +414,25 @@ class WorkoutVisionEngine {
     return 'Hold strong alignment!';
   }
 
+  /// Switch exercise in an ongoing workout routine without restarting camera
+  void switchExercise(ExerciseItem newItem) {
+    exerciseItem = newItem;
+    exercise = newItem.mappedExerciseType;
+    _initDetector();
+    exerciseStateNotifier.value = const ExerciseState();
+    peakWireframeLandmarks.clear();
+    RuntimeLogService().log('SYSTEM', 'Switched exercise detector to: ${newItem.name} (${newItem.id})');
+  }
+
   /// Builds the 2KB SessionTelemetry object adhering to zero-video architecture
   SessionTelemetry buildSessionTelemetry({
     required String userId,
     String? coachCode,
   }) {
     final isHold = exerciseItem?.isHoldExercise ?? exercise.isHoldExercise;
+    final activeWireframe = peakWireframeLandmarks.isNotEmpty
+        ? peakWireframeLandmarks
+        : landmarksNotifier.value;
 
     return SessionTelemetry(
       sessionId: 'sess_${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}',
@@ -397,10 +443,13 @@ class WorkoutVisionEngine {
       avgTempoSeconds: double.parse(_detector.avgTempoSeconds.toStringAsFixed(2)),
       holdDurationSeconds: isHold ? _detector.holdSeconds : null,
       swayStabilityScore: _detector is TreePoseDetector
-          ? _detector.swayStabilityScore
+          ? (_detector as TreePoseDetector).swayStabilityScore
           : null,
       detectedFaultsSummary: _detector.faultCounts,
       peakRepAngles: _detector.peakAngles,
+      peakSkeletonLandmarks: activeWireframe.isNotEmpty
+          ? SessionTelemetry.landmarksToJson(activeWireframe)
+          : null,
       keyFrames: _detector.recordedFrames,
       language: preferredLanguage,
       coachCode: coachCode,
