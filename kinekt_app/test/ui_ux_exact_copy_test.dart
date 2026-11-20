@@ -107,6 +107,7 @@ void main() {
     // Verify Header & Hero
     expect(find.text('Bodyweight Squat'), findsOneWidget);
     expect(find.text('BlazePose AI Calibrated'), findsOneWidget);
+    expect(find.descendant(of: find.byType(KineticAppBar), matching: find.byIcon(Icons.local_fire_department_rounded)), findsNothing);
 
     // Verify Metric Ribbon
     expect(find.text('Target Volume'), findsOneWidget);
@@ -167,6 +168,7 @@ void main() {
     await tester.pump();
 
     // Verify single-sentence setup and alignment messages below the camera HUD
+    expect(find.descendant(of: find.byType(KineticAppBar), matching: find.byIcon(Icons.local_fire_department_rounded)), findsNothing);
     expect(
       find.text('Place your phone upright 2 meters away at waist level for an optimal angle.'),
       findsOneWidget,
@@ -294,6 +296,7 @@ void main() {
     expect(find.text('Add Exercises'), findsOneWidget);
     expect(find.text('Muscle Group Activation'), findsOneWidget);
     expect(find.text('START WORKOUT'), findsOneWidget);
+    expect(find.descendant(of: find.byType(KineticAppBar), matching: find.byIcon(Icons.local_fire_department_rounded)), findsNothing);
     expect(find.text('BlazePose AI On'), findsOneWidget);
     expect(find.text('Preview Flow'), findsOneWidget);
     expect(find.text('Reset Defaults'), findsOneWidget);
@@ -334,6 +337,7 @@ void main() {
 
     expect(find.text(routine.title), findsOneWidget);
     expect(find.text('START WORKOUT'), findsOneWidget);
+    expect(find.descendant(of: find.byType(KineticAppBar), matching: find.byIcon(Icons.local_fire_department_rounded)), findsNothing);
     expect(find.text('EXERCISES IN THIS ROUTINE'), findsOneWidget);
   });
 
@@ -430,6 +434,7 @@ void main() {
     expect(find.text('AI Rest Coach'), findsOneWidget);
     expect(find.text('Weight & BMI'), findsOneWidget);
     expect(find.text('NEXT'), findsOneWidget);
+    expect(find.descendant(of: find.byType(KineticAppBar), matching: find.byIcon(Icons.local_fire_department_rounded)), findsNothing);
   });
 
   testWidgets('WorkoutPlayerScreen: rep exercises show total reps (e.g. 16x) and DONE button starts rest timer',

@@ -37,7 +37,6 @@ class _TrainingTabState extends State<TrainingTab> {
   String? _activeQuickFilter;
 
   Set<int> _completedDays = {};
-  int _dayStreak = 5;
 
   static const List<String> _focusTabs = [
     'Abs',
@@ -63,11 +62,9 @@ class _TrainingTabState extends State<TrainingTab> {
   Future<void> _loadProgress() async {
     final service = FitnessDataService();
     final days = await service.getCompletedDayDatesForCurrentWeek();
-    final streak = await service.getDayStreak();
     if (!mounted) return;
     setState(() {
       _completedDays = days;
-      _dayStreak = streak > 0 ? streak : 5;
     });
   }
 
@@ -158,7 +155,7 @@ class _TrainingTabState extends State<TrainingTab> {
     return Scaffold(
       backgroundColor: KinektTheme.surface,
       appBar: KineticAppBar(
-        streak: _dayStreak,
+        showStreak: false,
         trailing: [
           GestureDetector(
             onTap: widget.onOpenPro,

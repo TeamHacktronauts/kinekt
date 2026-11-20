@@ -10,7 +10,6 @@ import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/workout_vision_engine.dart';
 import '../widgets/kinetic_ui.dart';
-import '../widgets/runtime_debug_sheet.dart';
 import '../widgets/skeleton_custom_painter.dart';
 import 'post_set_summary_screen.dart';
 
@@ -199,7 +198,7 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
     final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5),
+      appBar: const KineticAppBar(showStreak: false),
       body: Stack(
         children: [
           ListView(
@@ -283,12 +282,6 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
             ],
           ),
         ),
-        _roundAction(
-          icon: Icons.terminal_rounded,
-          foreground: KinektTheme.primary,
-          onTap: () => RuntimeDebugSheet.show(context),
-        ),
-        const SizedBox(width: 6),
         _roundAction(
           icon: _soundMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
           foreground: KinektTheme.primary,
@@ -1197,7 +1190,7 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
     final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5),
+      appBar: const KineticAppBar(showStreak: false),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + bottomInset),
         children: [

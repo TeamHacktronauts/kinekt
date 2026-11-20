@@ -68,6 +68,10 @@ class FitnessDataService {
   static const String _keyWorkouts = 'kinekt_completed_workouts';
   static const String _keyWeights = 'kinekt_weight_history';
   static const String _keyCustomRoutines = 'kinekt_custom_routines';
+  static const String _keyUserHeightCm = 'kinekt_user_height_cm';
+  static const String _keyUserHeightUnit = 'kinekt_user_height_unit';
+  static const String _keyUserHeightFt = 'kinekt_user_height_ft';
+  static const String _keyUserHeightIn = 'kinekt_user_height_in';
   static const String _keyCountdownSec = 'kinekt_pref_countdown';
   static const String _keyRestSec = 'kinekt_pref_rest';
   static const String _keyVoiceCoach = 'kinekt_pref_voice_coach';
@@ -222,6 +226,51 @@ class FitnessDataService {
       'current': '${current.toStringAsFixed(1)} kg',
       'heaviest': '${heaviest.toStringAsFixed(1)} kg',
       'lightest': '${lightest.toStringAsFixed(1)} kg',
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // USER HEIGHT & PHYSICAL PROFILE
+  // ---------------------------------------------------------------------------
+  Future<void> saveUserHeight({
+    required double heightCm,
+    int? heightFt,
+    int? heightIn,
+    String heightUnit = 'ft',
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_keyUserHeightCm, heightCm);
+    await prefs.setString(_keyUserHeightUnit, heightUnit);
+    final calculatedFt = heightFt ?? ((heightCm / 2.54).round() ~/ 12);
+    final calculatedIn = heightIn ?? ((heightCm / 2.54).round() % 12);
+    await prefs.setInt(_keyUserHeightFt, calculatedFt);
+    await prefs.setInt(_keyUserHeightIn, calculatedIn);
+
+    // Replicate to Firestore profile
+    unawaited(FirestoreDataService().syncUserProfile(
+      heightCm: heightCm,
+      heightUnit: heightUnit,
+      heightFt: calculatedFt,
+      heightIn: calculatedIn,
+    ));
+  }
+
+  Future<double> getUserHeightCm() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getDouble(_keyUserHeightCm) ?? 177.8; // default 5'10" (177.8 cm)
+  }
+
+  Future<Map<String, dynamic>> getUserHeightData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final cm = prefs.getDouble(_keyUserHeightCm) ?? 177.8;
+    final unit = prefs.getString(_keyUserHeightUnit) ?? 'ft';
+    final ft = prefs.getInt(_keyUserHeightFt) ?? ((cm / 2.54).round() ~/ 12);
+    final inch = prefs.getInt(_keyUserHeightIn) ?? ((cm / 2.54).round() % 12);
+    return {
+      'heightCm': cm,
+      'heightUnit': unit,
+      'heightFt': ft,
+      'heightIn': inch,
     };
   }
 

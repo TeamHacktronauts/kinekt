@@ -52,22 +52,7 @@ class RuntimeLogService {
     LogLevel level = LogLevel.info,
     Map<String, dynamic>? metadata,
   }) {
-    final entry = RuntimeLogEntry(
-      timestamp: DateTime.now(),
-      category: category.toUpperCase(),
-      message: message,
-      level: level,
-      metadata: metadata,
-    );
-
-    debugPrint(entry.toString());
-
-    final current = List<RuntimeLogEntry>.from(logsNotifier.value);
-    if (current.length >= maxLogs) {
-      current.removeAt(0);
-    }
-    current.add(entry);
-    logsNotifier.value = current;
+    // Runtime debug logging cleaned up / disabled
   }
 
   void clear() {
@@ -75,6 +60,6 @@ class RuntimeLogService {
   }
 
   String exportLogsAsText() {
-    return logsNotifier.value.map((e) => e.toString()).join('\n');
+    return '';
   }
 }

@@ -12,7 +12,6 @@ import '../services/tts_service.dart';
 import '../services/workout_vision_engine.dart';
 import '../widgets/exercise_anatomy_modal.dart';
 import '../widgets/kinetic_ui.dart';
-import '../widgets/runtime_debug_sheet.dart';
 import '../widgets/skeleton_custom_painter.dart';
 import 'post_set_summary_screen.dart';
 
@@ -1197,7 +1196,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
 
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5),
+      appBar: const KineticAppBar(showStreak: false),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 10, 16, 28 + bottomInset),
         children: [
@@ -2048,12 +2047,6 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
         onPressed: () => Navigator.of(context).pop(),
       ),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.terminal_rounded, size: 22),
-          color: const Color(0xFF6B7280),
-          tooltip: 'Runtime Diagnostics & Logs',
-          onPressed: () => RuntimeDebugSheet.show(context),
-        ),
         IconButton(
           icon: Icon(_isAiCameraMode ? Icons.videocam_rounded : Icons.videocam_outlined),
           color: _isAiCameraMode ? KinektTheme.leapBlue : const Color(0xFF6B7280),

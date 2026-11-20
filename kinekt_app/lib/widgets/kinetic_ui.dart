@@ -352,7 +352,7 @@ class KineticAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.title = 'Kinekt',
     this.subtitle,
     this.streak = 5,
-    this.showStreak = true,
+    this.showStreak = false,
     this.showPro = true,
     this.leading,
     this.trailing,

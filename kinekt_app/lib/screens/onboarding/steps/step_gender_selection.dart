@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/onboarding_data.dart';
 import '../widgets/onboarding_shared_widgets.dart';
@@ -25,18 +26,13 @@ class StepGenderSelection extends StatefulWidget {
 }
 
 class _StepGenderSelectionState extends State<StepGenderSelection> {
-  static const String _maleImageUrl =
-      'https://lh3.googleusercontent.com/aida/ALJJyrAxQXkbQlrk6BsCovRS1tW2llmAvGgIz6VaBQ9YgjBOlcCtPNu5p-uE7-ee4oGJs_H7bFIa6CKZxZjebXDhrai2vocifVMXl1xoHb69Csmso6kzTPC9dEUg0iTwUQ2MP1JcrLSXvBnepRgOONR7WXoSqBGfxLyT9fK19y63s2kpGUP9D4mrBebjaqEVKfnwZiB6uHSsYis_UNoqD3itA-NNvfp-wmR5iFZ_2JvVokYV';
-
-  static const String _femaleImageUrl =
-      'https://lh3.googleusercontent.com/aida/ALJJyrAOhJPnDKJMtEoe1jG6kWWLU1LReqg0gg0UjznbNWWRE4ilyYopd0PneTg4hDoLhTIlGr2OOCi458jocDei4si8EZHS64uE-sPZT9f5Ma0XDIFBi3H0wwRCv5XRW9Pj4DcS532_2ujlfHZOATjQi5Rj1H9umKwVHhJEu4UkWj3CEDbwbClGeMaBF0irQZ1yWjrCExrAdnAixAgbHg4l0X45EybKvwjBt3LcJ0pUD6Ea';
-
   Widget _buildGenderCard({
     required String gender,
-    required String imageUrl,
     required bool isMale,
   }) {
     final isSelected = widget.data.gender.toLowerCase() == gender.toLowerCase();
+    final themeColor = isMale ? const Color(0xFF0066FF) : const Color(0xFFEC4899);
+    final selectedBg = isMale ? const Color(0xFFEFF6FF) : const Color(0xFFFDF2F8);
 
     return Expanded(
       child: GestureDetector(
@@ -47,24 +43,27 @@ class _StepGenderSelectionState extends State<StepGenderSelection> {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          height: 340,
+          height: 320,
           padding: const EdgeInsets.all(16.0),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFF0F6FF) : const Color(0xFFF9FAFB),
+            color: isSelected ? selectedBg : const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isSelected ? const Color(0xFF0066FF) : Colors.transparent,
-              width: 2.0,
+              color: isSelected ? themeColor : const Color(0xFFE2E8F0),
+              width: isSelected ? 2.2 : 1.2,
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x0A000000),
-                blurRadius: 8,
-                offset: Offset(0, 2),
+                color: isSelected
+                    ? themeColor.withValues(alpha: 0.14)
+                    : const Color(0x08000000),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
           child: Stack(
+            alignment: Alignment.center,
             children: [
               // Selection Badge
               if (isSelected)
@@ -72,52 +71,49 @@ class _StepGenderSelectionState extends State<StepGenderSelection> {
                   top: 0,
                   right: 0,
                   child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: const BoxDecoration(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Color(0xFF0066FF),
+                      color: themeColor,
                     ),
                     child: const Center(
                       child: Icon(
                         Icons.check_rounded,
-                        size: 14,
+                        size: 15,
                         color: Colors.white,
                       ),
                     ),
                   ),
                 ),
-              Column(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8.0, bottom: 12.0),
-                      child: Image.network(
-                        imageUrl,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomCenter,
-                        errorBuilder: (ctx, err, stack) {
-                          // Offline fallback athletic silhouette
-                          return CustomPaint(
-                            size: const Size(120, 220),
-                            painter: AthleticCharacterPainter(
-                              isMale: isMale,
-                              tint: isSelected ? const Color(0xFF0066FF) : const Color(0xFF94A3B8),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+
+              // Exact Center of the Box: Custom Made Element (Male Blue / Female Pink)
+              Center(
+                child: CustomPaint(
+                  size: const Size(96, 96),
+                  painter: GenderSymbolPainter(
+                    isMale: isMale,
+                    color: themeColor,
+                    strokeWidth: 8.0,
                   ),
-                  Text(
-                    gender,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected ? const Color(0xFF0066FF) : const Color(0xFF030712),
-                    ),
+                ),
+              ),
+
+              // Label at the Bottom
+              Positioned(
+                bottom: 8,
+                left: 0,
+                right: 0,
+                child: Text(
+                  gender,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: isSelected ? themeColor : const Color(0xFF1E293B),
+                    letterSpacing: -0.2,
                   ),
-                ],
+                ),
               ),
             ],
           ),
@@ -170,13 +166,11 @@ class _StepGenderSelectionState extends State<StepGenderSelection> {
                       children: [
                         _buildGenderCard(
                           gender: 'Male',
-                          imageUrl: _maleImageUrl,
                           isMale: true,
                         ),
                         const SizedBox(width: 14),
                         _buildGenderCard(
                           gender: 'Female',
-                          imageUrl: _femaleImageUrl,
                           isMale: false,
                         ),
                       ],
@@ -194,4 +188,79 @@ class _StepGenderSelectionState extends State<StepGenderSelection> {
       ),
     );
   }
+}
+
+/// Custom-made vector element drawing exact Male (Mars ♂) & Female (Venus ♀) symbols.
+/// Centers precisely in any box without using external image placeholders or emojis.
+class GenderSymbolPainter extends CustomPainter {
+  final bool isMale;
+  final Color color;
+  final double strokeWidth;
+
+  const GenderSymbolPainter({
+    required this.isMale,
+    required this.color,
+    this.strokeWidth = 8.0,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final w = size.width;
+    final h = size.height;
+
+    if (isMale) {
+      // Mars Symbol ♂: Circle with arrow pointing up-right (45 degrees)
+      // Visual bounds: [w*0.14, h*0.14] to [w*0.86, h*0.86] -> Exact (w*0.5, h*0.5) center
+      final center = Offset(w * 0.42, h * 0.58);
+      final radius = w * 0.28;
+      canvas.drawCircle(center, radius, paint);
+
+      // Arrow stem from circle edge at 45 deg (-pi/4) up to top-right tip
+      const angle = -math.pi / 4;
+      final start = Offset(
+        center.dx + radius * math.cos(angle),
+        center.dy + radius * math.sin(angle),
+      );
+      final end = Offset(w * 0.86, h * 0.14);
+      canvas.drawLine(start, end, paint);
+
+      // Arrowhead wings at tip
+      final arrowWingLen = w * 0.22;
+      canvas.drawLine(end, Offset(end.dx - arrowWingLen, end.dy), paint);
+      canvas.drawLine(end, Offset(end.dx, end.dy + arrowWingLen), paint);
+    } else {
+      // Venus Symbol ♀: Circle with cross below pointing straight down
+      // Visual bounds: [w*0.22, h*0.10] to [w*0.78, h*0.90] -> Exact (w*0.5, h*0.5) center
+      final center = Offset(w * 0.50, h * 0.38);
+      final radius = w * 0.28;
+      canvas.drawCircle(center, radius, paint);
+
+      // Vertical stem from bottom of circle to bottom edge
+      final lineTop = Offset(center.dx, center.dy + radius);
+      final lineBottom = Offset(center.dx, h * 0.90);
+      canvas.drawLine(lineTop, lineBottom, paint);
+
+      // Horizontal crossbar
+      final crossY = lineTop.dy + (lineBottom.dy - lineTop.dy) * 0.44;
+      final crossHalfWidth = w * 0.19;
+      canvas.drawLine(
+        Offset(center.dx - crossHalfWidth, crossY),
+        Offset(center.dx + crossHalfWidth, crossY),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant GenderSymbolPainter oldDelegate) =>
+      oldDelegate.isMale != isMale ||
+      oldDelegate.color != color ||
+      oldDelegate.strokeWidth != strokeWidth;
 }

@@ -111,7 +111,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5),
+      appBar: const KineticAppBar(showStreak: false),
       body: Stack(
         children: [
           ListView(

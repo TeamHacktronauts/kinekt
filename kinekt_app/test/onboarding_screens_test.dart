@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kinekt_app/core/theme/kinekt_theme.dart';
 import 'package:kinekt_app/services/consent_service.dart';
+import 'package:kinekt_app/services/fitness_data_service.dart';
 import 'package:kinekt_app/screens/onboarding/models/onboarding_data.dart';
 import 'package:kinekt_app/screens/onboarding/onboarding_flow_screen.dart';
 import 'package:kinekt_app/screens/onboarding/steps/step_weekly_goal.dart';
@@ -216,9 +217,23 @@ void main() {
       expect(find.text('Knee'), findsOneWidget);
       expect(find.text('Lower back'), findsOneWidget);
       expect(find.text('Shoulder'), findsOneWidget);
+      expect(find.text('Ankle'), findsOneWidget);
+      expect(find.text('Wrist'), findsOneWidget);
 
       // Default is None
       expect(data.bodyConcerns, contains('None'));
+
+      // Tap Ankle -> selects Ankle, deselects None
+      await tester.tap(find.text('Ankle'));
+      await tester.pumpAndSettle();
+      expect(data.bodyConcerns.contains('Ankle'), isTrue);
+      expect(data.bodyConcerns.contains('None'), isFalse);
+
+      // Tap Wrist -> both Ankle and Wrist selected
+      await tester.tap(find.text('Wrist'));
+      await tester.pumpAndSettle();
+      expect(data.bodyConcerns.contains('Ankle'), isTrue);
+      expect(data.bodyConcerns.contains('Wrist'), isTrue);
 
       // Tap Knee -> deselects None, selects Knee
       await tester.tap(find.text('Knee'));
@@ -362,6 +377,10 @@ void main() {
       expect(find.text('Let us know you better'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Female'), findsOneWidget);
+      // Verify no network image placeholders are used
+      expect(find.byType(Image), findsNothing);
+      // Verify custom male and female vector elements are present
+      expect(find.byType(CustomPaint), findsWidgets);
 
       // Tap Male
       await tester.tap(find.text('Male'));
@@ -438,6 +457,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(completed, isTrue);
+
+      // Verify height is persisted in FitnessDataService
+      final savedHeight = await FitnessDataService().getUserHeightData();
+      expect(savedHeight['heightCm'], isNotNull);
     });
   });
 }

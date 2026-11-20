@@ -52,6 +52,10 @@ class FirestoreDataService {
     int? totalCalories,
     int? totalMinutes,
     int? dayStreak,
+    double? heightCm,
+    String? heightUnit,
+    int? heightFt,
+    int? heightIn,
   }) async {
     if (!isFirestoreAvailable) return;
     try {
@@ -80,6 +84,10 @@ class FirestoreDataService {
       if (totalCalories != null) data['totalCalories'] = totalCalories;
       if (totalMinutes != null) data['totalMinutes'] = totalMinutes;
       if (dayStreak != null) data['dayStreak'] = dayStreak;
+      if (heightCm != null) data['heightCm'] = heightCm;
+      if (heightUnit != null) data['heightUnit'] = heightUnit;
+      if (heightFt != null) data['heightFt'] = heightFt;
+      if (heightIn != null) data['heightIn'] = heightIn;
 
       await docRef.set(data, SetOptions(merge: true));
       debugPrint('[FirestoreDataService] Synced user profile for $uid');

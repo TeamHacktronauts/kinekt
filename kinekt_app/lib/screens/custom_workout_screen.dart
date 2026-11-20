@@ -103,7 +103,7 @@ class _CustomWorkoutScreenState extends State<CustomWorkoutScreen> {
     return Scaffold(
       backgroundColor: KinektTheme.surface,
       appBar: KineticAppBar(
-        streak: 5,
+        showStreak: false,
         leading: KineticIconCircle(
           icon: Icons.arrow_back_rounded,
           background: KinektTheme.surfaceContainerLow,

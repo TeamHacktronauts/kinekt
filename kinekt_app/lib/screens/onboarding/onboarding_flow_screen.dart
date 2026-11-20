@@ -133,6 +133,15 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       // 2. Persist initial weight record in FitnessDataService
       final weightKg = _dataToWeightKg();
       await FitnessDataService().logWeight(weightKg);
+
+      // 3. Persist initial height in FitnessDataService for BMI & Body Metrics
+      final heightCm = _dataToHeightCm();
+      await FitnessDataService().saveUserHeight(
+        heightCm: heightCm,
+        heightFt: _onboardingData.heightFt,
+        heightIn: _onboardingData.heightIn,
+        heightUnit: _onboardingData.heightUnit,
+      );
     } catch (e) {
       debugPrint('[Onboarding] Error during persistence: $e');
     }
@@ -279,5 +288,13 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       return double.parse((_onboardingData.weightValue * 0.453592).toStringAsFixed(1));
     }
     return _onboardingData.weightValue;
+  }
+
+  double _dataToHeightCm() {
+    if (_onboardingData.heightUnit == 'ft') {
+      final totalIn = _onboardingData.heightFt * 12 + _onboardingData.heightIn;
+      return totalIn * 2.54;
+    }
+    return _onboardingData.heightCm.toDouble();
   }
 }

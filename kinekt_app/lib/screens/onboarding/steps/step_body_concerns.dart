@@ -55,7 +55,7 @@ class _StepBodyConcernsState extends State<StepBodyConcerns> {
 
   @override
   Widget build(BuildContext context) {
-    final options = ['None', 'Knee', 'Lower back', 'Shoulder'];
+    final options = ['None', 'Knee', 'Lower back', 'Shoulder', 'Ankle', 'Wrist'];
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -291,6 +291,48 @@ class _BodyDiscomfortIconPainter extends CustomPainter {
       collarPath.quadraticBezierTo(w * 0.40, h * 0.54, w * 0.50, h * 0.54);
       collarPath.quadraticBezierTo(w * 0.60, h * 0.54, w * 0.68, h * 0.50);
       canvas.drawPath(collarPath, paint);
+    } else if (type == 'Ankle') {
+      // Lower leg into ankle joint & foot arch
+      final legPath = Path();
+      legPath.moveTo(w * 0.38, h * 0.15);
+      legPath.lineTo(w * 0.38, h * 0.55);
+      legPath.cubicTo(w * 0.38, h * 0.70, w * 0.28, h * 0.82, w * 0.18, h * 0.84);
+      legPath.lineTo(w * 0.76, h * 0.84);
+      legPath.cubicTo(w * 0.84, h * 0.84, w * 0.84, h * 0.76, w * 0.76, h * 0.76);
+      legPath.lineTo(w * 0.58, h * 0.76);
+      legPath.cubicTo(w * 0.55, h * 0.65, w * 0.55, h * 0.45, w * 0.55, h * 0.15);
+      canvas.drawPath(legPath, paint);
+
+      // Ankle joint focal indicator (malleolus highlight)
+      final dotPaint = Paint()
+        ..color = strokeColor
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(Offset(w * 0.46, h * 0.64), 2.8, dotPaint);
+    } else if (type == 'Wrist') {
+      // Forearm lines transitioning to hand/wrist contour
+      final leftArm = Path();
+      leftArm.moveTo(w * 0.32, h * 0.82);
+      leftArm.lineTo(w * 0.34, h * 0.52);
+      leftArm.cubicTo(w * 0.34, h * 0.42, w * 0.28, h * 0.32, w * 0.28, h * 0.18);
+      canvas.drawPath(leftArm, paint);
+
+      final rightArm = Path();
+      rightArm.moveTo(w * 0.68, h * 0.82);
+      rightArm.lineTo(w * 0.66, h * 0.52);
+      rightArm.cubicTo(w * 0.66, h * 0.42, w * 0.72, h * 0.32, w * 0.72, h * 0.18);
+      canvas.drawPath(rightArm, paint);
+
+      // Wrist flexion crease line
+      final creasePath = Path();
+      creasePath.moveTo(w * 0.33, h * 0.52);
+      creasePath.quadraticBezierTo(w * 0.50, h * 0.55, w * 0.67, h * 0.52);
+      canvas.drawPath(creasePath, paint);
+
+      // Wrist joint focal dot
+      final dotPaint = Paint()
+        ..color = strokeColor
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(Offset(w * 0.50, h * 0.44), 2.5, dotPaint);
     }
   }
 

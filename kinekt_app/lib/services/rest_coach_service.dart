@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/session_telemetry.dart';
-import 'runtime_log_service.dart';
 
 const String _systemAnalyzePrompt = '''
 You are Kinekt Coach, an encouraging vernacular home movement and posture alignment coach.
@@ -138,11 +137,6 @@ Requested Language: ${telemetry.language}
       }
     });
 
-    RuntimeLogService().log(
-      'AI_STUDIO',
-      'Sending ${telemetry.exercise.displayName} telemetry ($payloadBytes B, 33 3D joints) to Gemini 2.5 Flash...',
-    );
-
     final response = await http
         .post(
           url,
@@ -175,12 +169,6 @@ Requested Language: ${telemetry.language}
         final outTok = usage['candidatesTokenCount'] as int? ?? 85;
         final costInr = double.parse(
           ((inTok + outTok) * 0.000095).clamp(0.02, 1.0).toStringAsFixed(4),
-        );
-
-        RuntimeLogService().log(
-          'AI_STUDIO',
-          'Gemini 2.5 Flash analysis ready: Form Score: ${parsed['form_score']}%, Tokens: $inTok+$outTok, Est. Cost: ₹$costInr',
-          level: LogLevel.success,
         );
 
         return SessionAnalysisResult(

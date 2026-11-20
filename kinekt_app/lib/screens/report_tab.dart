@@ -27,6 +27,10 @@ class _ReportTabState extends State<ReportTab> {
   String _heaviestWeight = '--';
   String _lightestWeight = '--';
   bool _useLbs = true;
+  double _userHeightCm = 177.8;
+  String _userHeightUnit = 'ft';
+  int _userHeightFt = 5;
+  int _userHeightIn = 10;
 
   @override
   void initState() {
@@ -44,6 +48,7 @@ class _ReportTabState extends State<ReportTab> {
     final metrics = await service.getWeightMetrics();
     final records = await service.getCompletedWorkouts();
     final weights = await service.getWeightHistory();
+    final heightData = await service.getUserHeightData();
 
     if (!mounted) return;
     setState(() {
@@ -57,6 +62,10 @@ class _ReportTabState extends State<ReportTab> {
       _currentWeight = metrics['current'] ?? '--';
       _heaviestWeight = metrics['heaviest'] ?? '--';
       _lightestWeight = metrics['lightest'] ?? '--';
+      _userHeightCm = (heightData['heightCm'] as num?)?.toDouble() ?? 177.8;
+      _userHeightUnit = heightData['heightUnit'] as String? ?? 'ft';
+      _userHeightFt = heightData['heightFt'] as int? ?? 5;
+      _userHeightIn = heightData['heightIn'] as int? ?? 10;
     });
   }
 
@@ -97,7 +106,8 @@ class _ReportTabState extends State<ReportTab> {
 
   double get _bmi {
     final kg = _weightValue / (_useLbs ? 2.20462 : 1);
-    const heightM = 1.778; // 5 ft 10 in
+    final heightM = _userHeightCm / 100.0;
+    if (heightM <= 0) return 22.0;
     return kg / (heightM * heightM);
   }
 
@@ -189,20 +199,305 @@ class _ReportTabState extends State<ReportTab> {
   }
 
   void _openBmiEdit() {
-    showDialog<void>(
+    String unit = _userHeightUnit;
+    int ft = _userHeightFt;
+    int inch = _userHeightIn;
+    double cm = _userHeightCm;
+
+    showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: KinektTheme.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Height & BMI', style: KinektTheme.headlineSm),
-        content: Text(
-          'Height: 5 ft 10 in\nBMI is calculated from your latest logged weight. Log a new weight to refresh the gauge.',
-          style: KinektTheme.bodyMd.copyWith(color: KinektTheme.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('CLOSE'),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          double computedCm;
+          if (unit == 'ft') {
+            computedCm = (ft * 12 + inch) * 2.54;
+          } else {
+            computedCm = cm;
+          }
+          final kg = _weightValue / (_useLbs ? 2.20462 : 1);
+          final heightM = computedCm / 100.0;
+          final previewBmi = heightM > 0 ? kg / (heightM * heightM) : 22.0;
+
+          String bmiCat;
+          Color bmiCatCol;
+          if (previewBmi < 18.5) {
+            bmiCat = 'Underweight';
+            bmiCatCol = const Color(0xFF6C8CFF);
+          } else if (previewBmi < 25) {
+            bmiCat = 'Healthy weight';
+            bmiCatCol = const Color(0xFF11C5A3);
+          } else if (previewBmi < 30) {
+            bmiCat = 'Overweight';
+            bmiCatCol = const Color(0xFFF4B400);
+          } else {
+            bmiCat = 'Obese';
+            bmiCatCol = const Color(0xFFE84855);
+          }
+
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            padding: EdgeInsets.fromLTRB(
+              24,
+              20,
+              24,
+              24 + MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).padding.bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: KinektTheme.surfaceVariant.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Edit Height',
+                            style: KinektTheme.headlineSm.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text('Update your height to recalibrate BMI',
+                            style: KinektTheme.labelSm.copyWith(color: KinektTheme.onSurfaceVariant)),
+                      ],
+                    ),
+                    // Unit toggle pill (FT / CM)
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: KinektTheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                if (unit != 'ft') {
+                                  final totalIn = (cm / 2.54).round();
+                                  ft = totalIn ~/ 12;
+                                  inch = totalIn % 12;
+                                  unit = 'ft';
+                                }
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: unit == 'ft' ? KinektTheme.primaryContainer : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                'FT',
+                                style: KinektTheme.labelSm.copyWith(
+                                  color: unit == 'ft' ? Colors.white : KinektTheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                if (unit != 'cm') {
+                                  cm = ((ft * 12 + inch) * 2.54).roundToDouble();
+                                  unit = 'cm';
+                                }
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: unit == 'cm' ? KinektTheme.primaryContainer : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                'CM',
+                                style: KinektTheme.labelSm.copyWith(
+                                  color: unit == 'cm' ? Colors.white : KinektTheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                if (unit == 'ft') ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildHeightStepper(
+                          label: 'FEET',
+                          value: '$ft ft',
+                          onDecrement: () => setModalState(() {
+                            if (ft > 3) ft--;
+                          }),
+                          onIncrement: () => setModalState(() {
+                            if (ft < 7) ft++;
+                          }),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: _buildHeightStepper(
+                          label: 'INCHES',
+                          value: '$inch in',
+                          onDecrement: () => setModalState(() {
+                            if (inch > 0) inch--;
+                          }),
+                          onIncrement: () => setModalState(() {
+                            if (inch < 11) inch++;
+                          }),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  _buildHeightStepper(
+                    label: 'CENTIMETERS',
+                    value: '${cm.round()} cm',
+                    onDecrement: () => setModalState(() {
+                      if (cm > 100) cm -= 1;
+                    }),
+                    onIncrement: () => setModalState(() {
+                      if (cm < 250) cm += 1;
+                    }),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                // Live preview badge
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: KinektTheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Calculated BMI',
+                              style: KinektTheme.labelSm.copyWith(color: KinektTheme.onSurfaceVariant)),
+                          Text(previewBmi.toStringAsFixed(1),
+                              style: KinektTheme.headlineSm.copyWith(fontWeight: FontWeight.w900)),
+                        ],
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: bmiCatCol.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          bmiCat,
+                          style: KinektTheme.labelSm.copyWith(
+                            color: bmiCatCol,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      final newCm = unit == 'ft' ? (ft * 12 + inch) * 2.54 : cm;
+                      final finalFt = unit == 'ft' ? ft : (cm / 2.54).round() ~/ 12;
+                      final finalIn = unit == 'ft' ? inch : (cm / 2.54).round() % 12;
+                      await FitnessDataService().saveUserHeight(
+                        heightCm: newCm,
+                        heightFt: finalFt,
+                        heightIn: finalIn,
+                        heightUnit: unit,
+                      );
+                      setState(() {
+                        _userHeightCm = newCm;
+                        _userHeightFt = finalFt;
+                        _userHeightIn = finalIn;
+                        _userHeightUnit = unit;
+                      });
+                      if (ctx.mounted) Navigator.of(ctx).pop();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: KinektTheme.primaryContainer,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      elevation: 0,
+                    ),
+                    child: const Text('SAVE HEIGHT',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 0.5)),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildHeightStepper({
+    required String label,
+    required String value,
+    required VoidCallback onDecrement,
+    required VoidCallback onIncrement,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: KinektTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: KinektTheme.surfaceVariant.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        children: [
+          Text(label,
+              style: KinektTheme.labelSm
+                  .copyWith(color: KinektTheme.onSurfaceVariant, fontSize: 10, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              KineticIconCircle(
+                icon: Icons.remove_rounded,
+                size: 32,
+                iconSize: 18,
+                background: KinektTheme.surfaceContainerLow,
+                onTap: onDecrement,
+              ),
+              Text(value, style: KinektTheme.headlineSm.copyWith(fontSize: 18, fontWeight: FontWeight.w800)),
+              KineticIconCircle(
+                icon: Icons.add_rounded,
+                size: 32,
+                iconSize: 18,
+                background: KinektTheme.surfaceContainerLow,
+                onTap: onIncrement,
+              ),
+            ],
           ),
         ],
       ),
@@ -706,6 +1001,17 @@ class _ReportTabState extends State<ReportTab> {
                 style: KinektTheme.headlineLg.copyWith(
                   fontSize: 29,
                   fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _userHeightUnit == 'ft'
+                    ? "($_userHeightFt'$_userHeightIn\" • ${_userHeightCm.round()} cm)"
+                    : "(${_userHeightCm.round()} cm • $_userHeightFt'$_userHeightIn\")",
+                style: KinektTheme.labelSm.copyWith(
+                  color: KinektTheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
                 ),
               ),
               const Spacer(),

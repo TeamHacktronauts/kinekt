@@ -430,7 +430,7 @@ class _AddExercisesScreenState extends State<AddExercisesScreen> {
     final exercises = _selectedExercises;
     return Scaffold(
       backgroundColor: KinektTheme.surface,
-      appBar: const KineticAppBar(streak: 5),
+      appBar: const KineticAppBar(showStreak: false),
       body: SafeArea(
         top: false,
         child: ListView(

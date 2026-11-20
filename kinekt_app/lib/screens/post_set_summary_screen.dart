@@ -50,6 +50,7 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
 
   bool _useLbs = true;
   double _weightLbs = 145.5;
+  double _userHeightCm = 177.8;
 
   @override
   void initState() {
@@ -65,11 +66,16 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
   }
 
   Future<void> _loadWeight() async {
-    final metrics = await FitnessDataService().getWeightMetrics();
+    final service = FitnessDataService();
+    final metrics = await service.getWeightMetrics();
     final current = metrics['current'] ?? '--';
     final kg = double.tryParse(current.replaceAll(' kg', '').trim());
-    if (kg != null && mounted) {
-      setState(() => _weightLbs = kg * 2.20462);
+    final heightCm = await service.getUserHeightCm();
+    if (mounted) {
+      setState(() {
+        if (kg != null) _weightLbs = kg * 2.20462;
+        _userHeightCm = heightCm;
+      });
     }
   }
 
@@ -256,27 +262,8 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
     return Scaffold(
       backgroundColor: KinektTheme.surface,
       appBar: KineticAppBar(
+        showStreak: false,
         trailing: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: KinektTheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.local_fire_department_rounded,
-                    size: 17, color: KinektTheme.secondary),
-                const SizedBox(width: 2),
-                Text(
-                  '5',
-                  style: KinektTheme.labelMd.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
           KineticIconCircle(
             icon: Icons.share_rounded,
             size: 34,
@@ -1349,7 +1336,8 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
   // ---------------------------------------------------------------------------
   Widget _buildWeightCard() {
     final kg = _weightLbs / 2.20462;
-    final bmi = kg / (1.78 * 1.78);
+    final heightM = _userHeightCm / 100.0;
+    final bmi = heightM > 0 ? kg / (heightM * heightM) : 22.0;
     final weightText = _useLbs
         ? _weightLbs.toStringAsFixed(1)
         : kg.toStringAsFixed(1);
