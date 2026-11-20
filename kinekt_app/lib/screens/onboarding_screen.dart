@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/kinekt_theme.dart';
 import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
-import 'bento_home_screen.dart';
+import 'main_shell_screen.dart';
 
 /// Leap Fitness Onboarding & Privacy Architecture Screen
 /// Ensures 18+ Age Gate compliance, Vernacular language preference selection,
@@ -75,7 +75,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => BentoHomeScreen(consentService: widget.consentService),
+          builder: (_) => MainShellScreen(consentService: widget.consentService),
         ),
       );
     }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'core/theme/kinekt_theme.dart';
 import 'services/consent_service.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/bento_home_screen.dart';
+import 'screens/main_shell_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,11 +28,11 @@ class KinektApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kinekt — Vernacular Edge-AI Coach',
+      title: 'Home Workout — No Equipment',
       debugShowCheckedModeBanner: false,
-      theme: KinektTheme.darkTheme,
+      theme: KinektTheme.lightTheme,
       home: isAlreadyOnboarded
-          ? BentoHomeScreen(consentService: consentService)
+          ? MainShellScreen(consentService: consentService)
           : OnboardingScreen(consentService: consentService),
     );
   }

@@ -1884,4 +1884,679 @@ class ExerciseCatalog {
       ),
     ];
   }
+
+  // ---------------------------------------------------------------------------
+  // CONTEXT-AWARE ROUTINE CATALOGS FOR LEAP FITNESS ARCHITECTURE
+  // ---------------------------------------------------------------------------
+
+  /// Returns workouts tailored to the selected Body Focus category:
+  /// - Abs (Beginner, Intermediate, Advanced)
+  /// - Chest (Beginner, Intermediate, Advanced)
+  /// - Arm (Beginner, Intermediate, Advanced)
+  /// - Leg (Beginner, Intermediate, Advanced)
+  /// - Shoulder & Back (Beginner, Intermediate, Advanced)
+  static List<WorkoutRoutine> getRoutinesForFocus(String focus) {
+    switch (focus) {
+      case 'Abs':
+        return [
+          WorkoutRoutine(
+            id: 'abs_beginner',
+            title: 'ABS BEGINNER',
+            subtitle: '16 Workouts • 20 mins • Core Activation',
+            category: BodyFocusCategory.absAndCore,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 20,
+            estimatedCalories: 110,
+            exercises: [
+              findById('A01'), // Jumping Jacks (warm-up)
+              findById('A19'), // Forearm Plank (30s)
+              findById('A24'), // Standing Oblique Crunches (16 reps)
+              findById('A23'), // Bicycle Crunches (16 reps)
+              findById('Y12'), // Cat-Cow Stretch (10 breaths)
+              findById('Y11'), // Child's Pose (45s cooldown)
+            ],
+            gradientColors: const [Color(0xFF0066FF), Color(0xFF004FD6)],
+          ),
+          WorkoutRoutine(
+            id: 'abs_intermediate',
+            title: 'ABS INTERMEDIATE',
+            subtitle: '21 Workouts • 26 mins • Deep Core Sculpt',
+            category: BodyFocusCategory.absAndCore,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 26,
+            estimatedCalories: 165,
+            exercises: [
+              findById('A21'), // Mountain Climbers (24 reps)
+              findById('A23'), // Bicycle Crunches (20 reps)
+              findById('A19'), // Forearm Plank (45s)
+              findById('A20'), // Side Plank (20s/side)
+              findById('Y19'), // Boat Pose (25s)
+              findById('Y10'), // Cobra Pose (25s)
+            ],
+            gradientColors: const [Color(0xFF0052CC), Color(0xFF003E99)],
+          ),
+          WorkoutRoutine(
+            id: 'abs_advanced',
+            title: 'ABS ADVANCED',
+            subtitle: '24 Workouts • 32 mins • Hardcore Six-Pack Burn',
+            category: BodyFocusCategory.absAndCore,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 32,
+            estimatedCalories: 230,
+            exercises: [
+              findById('A25'), // Plank Jacks (20 reps)
+              findById('A21'), // Mountain Climbers (32 reps)
+              findById('Y18'), // Side Plank Vasisthasana (30s/side)
+              findById('A23'), // Bicycle Crunches (24 reps)
+              findById('Y19'), // Boat Pose (35s)
+              findById('A22'), // Burpees (10 reps)
+              findById('Y11'), // Child's Pose (45s)
+            ],
+            gradientColors: const [Color(0xFF003E99), Color(0xFF002766)],
+          ),
+        ];
+
+      case 'Chest':
+        return [
+          WorkoutRoutine(
+            id: 'chest_beginner',
+            title: 'CHEST BEGINNER',
+            subtitle: '11 Workouts • 14 mins • Pressing Fundamentals',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 14,
+            estimatedCalories: 95,
+            exercises: [
+              findById('A01'), // Jumping Jacks
+              findById('A10'), // Wall Pushups
+              findById('A11'), // Knee Pushups
+              findById('Y10'), // Cobra Pose
+              findById('Y11'), // Child's Pose
+            ],
+            gradientColors: const [Color(0xFF0066FF), Color(0xFF004FD6)],
+          ),
+          WorkoutRoutine(
+            id: 'chest_intermediate',
+            title: 'CHEST INTERMEDIATE',
+            subtitle: '15 Workouts • 20 mins • Pectoral Hypertrophy',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 20,
+            estimatedCalories: 150,
+            exercises: [
+              findById('A12'), // Standard Pushups
+              findById('A13'), // Wide Arm Pushups
+              findById('A11'), // Knee Pushups
+              findById('A19'), // Forearm Plank
+              findById('Y09'), // Upward Dog
+              findById('Y11'), // Child's Pose
+            ],
+            gradientColors: const [Color(0xFF0052CC), Color(0xFF003E99)],
+          ),
+          WorkoutRoutine(
+            id: 'chest_advanced',
+            title: 'CHEST ADVANCED',
+            subtitle: '19 Workouts • 26 mins • High-Volume Calisthenics',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 26,
+            estimatedCalories: 215,
+            exercises: [
+              findById('A15'), // Decline Pushups
+              findById('A14'), // Diamond Pushups
+              findById('A13'), // Wide Arm Pushups
+              findById('A12'), // Standard Pushups
+              findById('A22'), // Burpees
+              findById('Y10'), // Cobra Pose
+            ],
+            gradientColors: const [Color(0xFF003E99), Color(0xFF002766)],
+          ),
+        ];
+
+      case 'Arm':
+        return [
+          WorkoutRoutine(
+            id: 'arm_beginner',
+            title: 'ARM BEGINNER',
+            subtitle: '12 Workouts • 15 mins • Bicep & Tricep Toning',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 15,
+            estimatedCalories: 90,
+            exercises: [
+              findById('A18'), // Punches
+              findById('A11'), // Knee Pushups
+              findById('A24'), // Standing Oblique Crunches
+              findById('Y01'), // Mountain Pose
+              findById('Y11'), // Child's Pose
+            ],
+            gradientColors: const [Color(0xFF0066FF), Color(0xFF004FD6)],
+          ),
+          WorkoutRoutine(
+            id: 'arm_intermediate',
+            title: 'ARM INTERMEDIATE',
+            subtitle: '17 Workouts • 22 mins • Tricep Dip & Press Power',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 22,
+            estimatedCalories: 155,
+            exercises: [
+              findById('A17'), // Chair Dips
+              findById('A18'), // Punches
+              findById('A12'), // Standard Pushups
+              findById('Y17'), // Plank Pose (Phalakasana)
+              findById('Y04'), // Warrior II
+            ],
+            gradientColors: const [Color(0xFF0052CC), Color(0xFF003E99)],
+          ),
+          WorkoutRoutine(
+            id: 'arm_advanced',
+            title: 'ARM ADVANCED',
+            subtitle: '21 Workouts • 28 mins • Peak Calisthenic Arms',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 28,
+            estimatedCalories: 220,
+            exercises: [
+              findById('A16'), // Pike Pushups
+              findById('A14'), // Diamond Pushups
+              findById('A17'), // Chair Dips
+              findById('A18'), // Punches
+              findById('A20'), // Side Plank
+            ],
+            gradientColors: const [Color(0xFF003E99), Color(0xFF002766)],
+          ),
+        ];
+
+      case 'Leg':
+        return [
+          WorkoutRoutine(
+            id: 'leg_beginner',
+            title: 'LEG BEGINNER',
+            subtitle: '14 Workouts • 17 mins • Glute & Quad Foundation',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 17,
+            estimatedCalories: 120,
+            exercises: [
+              findById('A03'), // Butt Kicks
+              findById('A04'), // Bodyweight Squat
+              findById('A05'), // Chair Squat
+              findById('A07'), // Stationary Lunge
+              findById('Y20'), // Bridge Pose
+            ],
+            gradientColors: const [Color(0xFF0066FF), Color(0xFF004FD6)],
+          ),
+          WorkoutRoutine(
+            id: 'leg_intermediate',
+            title: 'LEG INTERMEDIATE',
+            subtitle: '18 Workouts • 24 mins • Plyometric Explosiveness',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 24,
+            estimatedCalories: 185,
+            exercises: [
+              findById('A02'), // High Knees
+              findById('A06'), // Squat Jumps
+              findById('A08'), // Forward & Backward Lunge
+              findById('Y13'), // Chair Pose
+              findById('Y03'), // Warrior I
+            ],
+            gradientColors: const [Color(0xFF0052CC), Color(0xFF003E99)],
+          ),
+          WorkoutRoutine(
+            id: 'leg_advanced',
+            title: 'LEG ADVANCED',
+            subtitle: '23 Workouts • 30 mins • Unilateral Leg Power',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 30,
+            estimatedCalories: 260,
+            exercises: [
+              findById('A09'), // Lunge Jumps
+              findById('A06'), // Squat Jumps
+              findById('Y05'), // Warrior III
+              findById('Y14'), // Eagle Pose
+              findById('Y15'), // Half Moon Pose
+            ],
+            gradientColors: const [Color(0xFF003E99), Color(0xFF002766)],
+          ),
+        ];
+
+      case 'Butt':
+        return [
+          WorkoutRoutine(
+            id: 'butt_beginner',
+            title: 'BUTT BEGINNER',
+            subtitle: '14 Workouts • 15 mins • Glute Activation & Toning',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 15,
+            estimatedCalories: 105,
+            exercises: [
+              findById('A03'), // Butt Kicks
+              findById('A05'), // Chair Squat
+              findById('Y20'), // Bridge Pose
+              findById('A07'), // Stationary Lunge
+              findById('Y11'), // Child's Pose
+            ],
+            gradientColors: const [Color(0xFF0066FF), Color(0xFF004FD6)],
+          ),
+          WorkoutRoutine(
+            id: 'butt_intermediate',
+            title: 'BUTT INTERMEDIATE',
+            subtitle: '18 Workouts • 21 mins • Booty Shaping & Glute Hypertrophy',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 21,
+            estimatedCalories: 165,
+            exercises: [
+              findById('A04'), // Bodyweight Squat
+              findById('A08'), // Forward & Backward Lunge
+              findById('Y20'), // Bridge Pose
+              findById('Y05'), // Warrior III
+              findById('Y07'), // Extended Side Angle
+            ],
+            gradientColors: const [Color(0xFF0052CC), Color(0xFF003E99)],
+          ),
+          WorkoutRoutine(
+            id: 'butt_advanced',
+            title: 'BUTT ADVANCED',
+            subtitle: '22 Workouts • 28 mins • Hip Thrusts, Bridges & Glute Power',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 28,
+            estimatedCalories: 240,
+            exercises: [
+              findById('A06'), // Squat Jumps
+              findById('A09'), // Lunge Jumps
+              findById('Y05'), // Warrior III
+              findById('Y13'), // Chair Pose
+              findById('Y24'), // Reclining Butterfly Stretch
+            ],
+            gradientColors: const [Color(0xFF003E99), Color(0xFF002766)],
+          ),
+        ];
+
+      case 'Shoulder & Back':
+      default:
+        return [
+          WorkoutRoutine(
+            id: 'shoulder_back_beginner',
+            title: 'SHOULDER & BACK BEGINNER',
+            subtitle: '12 Workouts • 15 mins • Postural Alignment',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 15,
+            estimatedCalories: 95,
+            exercises: [
+              findById('A18'), // Punches
+              findById('Y08'), // Downward-Facing Dog
+              findById('Y10'), // Cobra Pose
+              findById('Y12'), // Cat-Cow Stretch
+              findById('Y11'), // Child's Pose
+            ],
+            gradientColors: const [Color(0xFF0066FF), Color(0xFF004FD6)],
+          ),
+          WorkoutRoutine(
+            id: 'shoulder_back_intermediate',
+            title: 'SHOULDER & BACK INTERMEDIATE',
+            subtitle: '16 Workouts • 21 mins • Scapular & Deltoid Strength',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 21,
+            estimatedCalories: 160,
+            exercises: [
+              findById('A16'), // Pike Pushups
+              findById('Y08'), // Downward Dog
+              findById('Y09'), // Upward Dog
+              findById('A17'), // Chair Dips
+              findById('Y22'), // Camel Pose
+            ],
+            gradientColors: const [Color(0xFF0052CC), Color(0xFF003E99)],
+          ),
+          WorkoutRoutine(
+            id: 'shoulder_back_advanced',
+            title: 'SHOULDER & BACK ADVANCED',
+            subtitle: '20 Workouts • 28 mins • Posterior Chain Mastery',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 28,
+            estimatedCalories: 225,
+            exercises: [
+              findById('A16'), // Pike Pushups
+              findById('Y21'), // Bow Pose (Dhanurasana)
+              findById('Y17'), // Plank Pose
+              findById('Y09'), // Upward Dog
+              findById('Y05'), // Warrior III
+            ],
+            gradientColors: const [Color(0xFF003E99), Color(0xFF002766)],
+          ),
+        ];
+    }
+  }
+
+  /// Popular Goals Routines (Keep Fit, Build Muscle, Burn Fat)
+  static List<WorkoutRoutine> getRoutinesForGoal(String goal) {
+    switch (goal) {
+      case 'Build Muscle':
+        return [
+          WorkoutRoutine(
+            id: 'intense_leg_transformation',
+            title: 'Intense Leg Transformation',
+            subtitle: 'Hypertrophic squat & lunge combinations for powerful legs',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 31,
+            estimatedCalories: 280,
+            exercises: [
+              findById('A04'), // Bodyweight Squat
+              findById('A06'), // Squat Jumps
+              findById('A08'), // Forward & Backward Lunge
+              findById('A09'), // Lunge Jumps
+              findById('Y13'), // Chair Pose
+              findById('Y20'), // Bridge Pose
+            ],
+            gradientColors: const [Color(0xFF1E3A8A), Color(0xFF1D4ED8)],
+          ),
+          WorkoutRoutine(
+            id: 'seven_min_strong_arms',
+            title: '7 Min Strong Arms',
+            subtitle: 'Rapid high-intensity arm toning circuit without equipment',
+            category: BodyFocusCategory.upperBody,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 7,
+            estimatedCalories: 65,
+            exercises: [
+              findById('A18'), // Punches
+              findById('A11'), // Knee Pushups
+              findById('A17'), // Chair Dips
+              findById('A10'), // Wall Pushups
+            ],
+            gradientColors: const [Color(0xFF2563EB), Color(0xFF3B82F6)],
+          ),
+          WorkoutRoutine(
+            id: 'booty_shaping_lifting',
+            title: 'Booty Shaping & Butt Lifting',
+            subtitle: 'Targeted glute activation, hip abduction and bridging',
+            category: BodyFocusCategory.glutesAndLegs,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 30,
+            estimatedCalories: 260,
+            exercises: [
+              findById('A03'), // Butt Kicks
+              findById('A07'), // Stationary Lunge
+              findById('A04'), // Bodyweight Squat
+              findById('Y20'), // Bridge Pose
+              findById('Y05'), // Warrior III
+            ],
+            gradientColors: const [Color(0xFF7C3AED), Color(0xFF6D28D9)],
+          ),
+        ];
+
+      case 'Burn Fat':
+        return [
+          WorkoutRoutine(
+            id: 'belly_fat_burner_hiit',
+            title: 'Belly Fat Burner HIIT',
+            subtitle: 'Metabolic calorie torching with core intervals',
+            category: BodyFocusCategory.fullBodyCardio,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 20,
+            estimatedCalories: 185,
+            exercises: [
+              findById('A01'), // Jumping Jacks
+              findById('A21'), // Mountain Climbers
+              findById('A23'), // Bicycle Crunches
+              findById('A02'), // High Knees
+              findById('A19'), // Forearm Plank
+            ],
+            gradientColors: const [Color(0xFFEA580C), Color(0xFFC2410C)],
+          ),
+          WorkoutRoutine(
+            id: 'lose_fat_no_jumping',
+            title: 'Lose Fat (No Jumping!)',
+            subtitle: 'Low impact joint-friendly fat loss for apartment workouts',
+            category: BodyFocusCategory.fullBodyCardio,
+            difficulty: ExerciseDifficulty.intermediate,
+            durationMinutes: 18,
+            estimatedCalories: 145,
+            exercises: [
+              findById('A04'), // Bodyweight Squat
+              findById('A07'), // Stationary Lunge
+              findById('A18'), // Punches
+              findById('A24'), // Standing Oblique Crunches
+              findById('Y17'), // Plank Pose
+            ],
+            gradientColors: const [Color(0xFF059669), Color(0xFF047857)],
+          ),
+          WorkoutRoutine(
+            id: 'full_body_calorie_killer',
+            title: 'Full Body Calorie Killer',
+            subtitle: 'Maximum cardiovascular burn & full body metabolic output',
+            category: BodyFocusCategory.fullBodyCardio,
+            difficulty: ExerciseDifficulty.advanced,
+            durationMinutes: 25,
+            estimatedCalories: 240,
+            exercises: [
+              findById('A22'), // Burpees
+              findById('A06'), // Squat Jumps
+              findById('A25'), // Plank Jacks
+              findById('A09'), // Lunge Jumps
+              findById('A21'), // Mountain Climbers
+            ],
+            gradientColors: const [Color(0xFFDC2626), Color(0xFFB91C1C)],
+          ),
+        ];
+
+      case 'Keep Fit':
+      default:
+        return [
+          WorkoutRoutine(
+            id: 'daily_morning_warmup',
+            title: 'Daily Morning Warm-Up',
+            subtitle: 'Energizing full body flow to awaken mobility & circulation',
+            category: BodyFocusCategory.fullBodyCardio,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 8,
+            estimatedCalories: 50,
+            exercises: [
+              findById('A01'), // Jumping Jacks
+              findById('A18'), // Punches
+              findById('Y12'), // Cat-Cow Stretch
+              findById('Y08'), // Downward Dog
+              findById('Y01'), // Mountain Pose
+            ],
+            gradientColors: const [Color(0xFF0284C7), Color(0xFF0369A1)],
+          ),
+          WorkoutRoutine(
+            id: 'desk_worker_posture_fix',
+            title: 'Desk Worker Posture Fix',
+            subtitle: 'Undo anterior tilt, forward head posture & tight hips',
+            category: BodyFocusCategory.yogaMobility,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 10,
+            estimatedCalories: 60,
+            exercises: [
+              findById('Y10'), // Cobra Pose
+              findById('Y08'), // Downward Dog
+              findById('Y11'), // Child's Pose
+              findById('Y20'), // Bridge Pose
+              findById('Y23'), // Seated Forward Fold
+            ],
+            gradientColors: const [Color(0xFF4F46E5), Color(0xFF4338CA)],
+          ),
+          WorkoutRoutine(
+            id: 'core_activation_balance',
+            title: 'Core Activation & Balance',
+            subtitle: 'Gentle core bracing and unilateral postural balance',
+            category: BodyFocusCategory.absAndCore,
+            difficulty: ExerciseDifficulty.beginner,
+            durationMinutes: 12,
+            estimatedCalories: 85,
+            exercises: [
+              findById('A19'), // Forearm Plank
+              findById('Y02'), // Tree Pose
+              findById('A24'), // Standing Oblique Crunches
+              findById('Y11'), // Child's Pose
+            ],
+            gradientColors: const [Color(0xFF0D9488), Color(0xFF0F766E)],
+          ),
+        ];
+    }
+  }
+
+  /// Challenge routines (28 Days Full Body & Sculpt Body)
+  static List<WorkoutRoutine> getChallengeRoutines() {
+    return [
+      WorkoutRoutine(
+        id: 'challenge_full_body_day1',
+        title: '28 DAYS FULL BODY CHALLENGE',
+        subtitle: 'Start your body-toning journey to target all muscle groups in 4 weeks!',
+        category: BodyFocusCategory.fullBodyCardio,
+        difficulty: ExerciseDifficulty.intermediate,
+        durationMinutes: 16,
+        estimatedCalories: 130,
+        exercises: [
+          findById('A01'), // Jumping Jacks
+          findById('A04'), // Bodyweight Squat
+          findById('A12'), // Standard Pushups
+          findById('A19'), // Forearm Plank
+          findById('A02'), // High Knees
+          findById('Y11'), // Child's Pose
+        ],
+        gradientColors: const [Color(0xFF0066FF), Color(0xFF004FD6)],
+      ),
+      WorkoutRoutine(
+        id: 'challenge_sculpt_body_day1',
+        title: '28 DAYS SCULPT BODY CHALLENGE',
+        subtitle: 'Sculpt and firm target zones with progressive daily routines.',
+        category: BodyFocusCategory.glutesAndLegs,
+        difficulty: ExerciseDifficulty.intermediate,
+        durationMinutes: 18,
+        estimatedCalories: 155,
+        exercises: [
+          findById('A03'), // Butt Kicks
+          findById('A07'), // Stationary Lunge
+          findById('A06'), // Squat Jumps
+          findById('A24'), // Standing Oblique Crunches
+          findById('Y20'), // Bridge Pose
+        ],
+        gradientColors: const [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
+      ),
+    ];
+  }
+
+  /// Stretch & Warm-Up routines
+  static List<WorkoutRoutine> getStretchRoutines() {
+    return [
+      WorkoutRoutine(
+        id: 'back_stretching',
+        title: 'Back Stretching',
+        subtitle: 'Decompress lumbar vertebrae & open thoracic cage',
+        category: BodyFocusCategory.yogaMobility,
+        difficulty: ExerciseDifficulty.beginner,
+        durationMinutes: 10,
+        estimatedCalories: 45,
+        exercises: [
+          findById('Y12'), // Cat-Cow Stretch
+          findById('Y08'), // Downward-Facing Dog
+          findById('Y10'), // Cobra Pose
+          findById('Y11'), // Child's Pose
+          findById('Y25'), // Corpse Pose
+        ],
+        gradientColors: const [Color(0xFF6366F1), Color(0xFF4F46E5)],
+      ),
+      WorkoutRoutine(
+        id: 'full_body_stretching',
+        title: 'Full Body Stretching',
+        subtitle: 'Release full-body muscle tension after strenuous workouts',
+        category: BodyFocusCategory.yogaMobility,
+        difficulty: ExerciseDifficulty.beginner,
+        durationMinutes: 12,
+        estimatedCalories: 55,
+        exercises: [
+          findById('Y16'), // Standing Forward Fold
+          findById('Y06'), // Triangle Pose
+          findById('Y07'), // Extended Side Angle
+          findById('Y23'), // Seated Forward Fold
+          findById('Y11'), // Child's Pose
+        ],
+        gradientColors: const [Color(0xFF8B5CF6), Color(0xFF7C3AED)],
+      ),
+    ];
+  }
+
+  /// Discover Tab curated workouts
+  static List<WorkoutRoutine> getDiscoverCurations() {
+    return [
+      WorkoutRoutine(
+        id: 'moves_4_abs',
+        title: 'Only 4 Moves for Abs',
+        subtitle: '4 simple exercises only! Burn belly fat and firm your abs fast.',
+        category: BodyFocusCategory.absAndCore,
+        difficulty: ExerciseDifficulty.intermediate,
+        durationMinutes: 10,
+        estimatedCalories: 90,
+        exercises: [
+          findById('A21'), // Mountain Climbers
+          findById('A23'), // Bicycle Crunches
+          findById('A19'), // Forearm Plank
+          findById('A25'), // Plank Jacks
+        ],
+        gradientColors: const [Color(0xFF1E293B), Color(0xFF0F172A)],
+      ),
+      WorkoutRoutine(
+        id: 'belly_fat_burner_hiit_beginner',
+        title: 'Belly Fat Burner HIIT Beginner',
+        subtitle: 'Calorie torching without complex equipment',
+        category: BodyFocusCategory.fullBodyCardio,
+        difficulty: ExerciseDifficulty.beginner,
+        durationMinutes: 20,
+        estimatedCalories: 150,
+        exercises: [
+          findById('A01'), // Jumping Jacks
+          findById('A04'), // Bodyweight Squat
+          findById('A24'), // Standing Oblique Crunches
+          findById('A18'), // Punches
+          findById('Y11'), // Child's Pose
+        ],
+        gradientColors: const [Color(0xFF0284C7), Color(0xFF0369A1)],
+      ),
+      WorkoutRoutine(
+        id: 'lose_fat_no_jumping_curation',
+        title: 'Lose Fat (No Jumping!)',
+        subtitle: 'Low-impact cardiovascular endurance without knee strain',
+        category: BodyFocusCategory.fullBodyCardio,
+        difficulty: ExerciseDifficulty.intermediate,
+        durationMinutes: 20,
+        estimatedCalories: 160,
+        exercises: [
+          findById('A04'), // Bodyweight Squat
+          findById('A07'), // Stationary Lunge
+          findById('A18'), // Punches
+          findById('A24'), // Standing Oblique Crunches
+          findById('A19'), // Forearm Plank
+        ],
+        gradientColors: const [Color(0xFF10B981), Color(0xFF059669)],
+      ),
+      WorkoutRoutine(
+        id: 'stay_active_stay_in_shape',
+        title: 'Stay active, stay in shape',
+        subtitle: '5 balanced exercises to keep you energized every single day',
+        category: BodyFocusCategory.fullBodyCardio,
+        difficulty: ExerciseDifficulty.beginner,
+        durationMinutes: 15,
+        estimatedCalories: 110,
+        exercises: [
+          findById('A01'), // Jumping Jacks
+          findById('A04'), // Bodyweight Squat
+          findById('A11'), // Knee Pushups
+          findById('Y04'), // Warrior II
+          findById('Y11'), // Child's Pose
+        ],
+        gradientColors: const [Color(0xFF334155), Color(0xFF1E293B)],
+      ),
+    ];
+  }
 }

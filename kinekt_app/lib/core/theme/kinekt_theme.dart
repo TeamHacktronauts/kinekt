@@ -1,129 +1,123 @@
 import 'package:flutter/material.dart';
 
-/// Leap Fitness Group - Inspired High-Voltage Dark Theme & Design System
-/// Characterized by athletic dark charcoal/obsidian surfaces, fiery flame orange-red
-/// call-to-actions, electric cyan pose tracking accents, and motivational typography.
+/// Leap Fitness Group - Home Workout Exact UI Theme & Design System
+/// Context-aware accurate replica of the high-energy clean athletic white & royal-blue UI.
 class KinektTheme {
-  // --- Leap Fitness Primary & Accent Colors ---
-  static const Color leapFlame = Color(0xFFFF3D00); // High-voltage flame CTA
-  static const Color leapRed = Color(0xFFFF5252); // Energy crimson
+  // --- Primary Brand & Accent Colors ---
+  static const Color leapBlue = Color(0xFF0066FF); // Signature Leap Fitness Royal Blue
+  static const Color leapBlueDark = Color(0xFF0052D4); // Gradient deep royal blue
+  static const Color leapBlueLight = Color(0xFFE8F1FF); // Active tab/pill soft blue tint
+  static const Color leapFlame = Color(0xFFFF3D00); // Streak flame / CTA accent
+  static const Color leapRed = Color(0xFFFF4747); // Error / alert crimson
   static const Color leapOrange = Color(0xFFFF7A00); // Calorie / HIIT accent
-  static const Color leapCyan = Color(0xFF00E5FF); // Electric Cyan / BlazePose tracker
-  static const Color leapBlue = Color(0xFF2979FF); // Tech blue
-  static const Color leapGreen = Color(0xFF00E676); // Success checkmark & perfect form
-  static const Color leapYellow = Color(0xFFFFD600); // Streak fire & lightning bolts
-  static const Color leapPurple = Color(0xFF7C4DFF); // Yoga & Mobility zen accent
+  static const Color leapGreen = Color(0xFF00C853); // Success / verification green
+  static const Color leapYellow = Color(0xFFFFD600); // Star / rating gold
+  static const Color leapCyan = Color(0xFF00B0FF); // Sky blue secondary
 
-  // Aliases for compatibility
+  // --- PRO Badge Palette ---
+  static const Color proBadgeBg = Color(0xFFFFEAD7); // Warm peach/gold pill bg
+  static const Color proBadgeText = Color(0xFF924A00); // Warm bronze/amber text & crown
+
+  // --- Surfaces & Neutral Palette ---
+  static const Color bgLight = Color(0xFFF8F9FA); // Clean bright athletic canvas
+  static const Color surfaceWhite = Color(0xFFFFFFFF); // Pure white cards & containers
+  static const Color surfaceMuted = Color(0xFFF1F3F6); // Pill & input field light grey
+  static const Color borderLight = Color(0xFFE5E7EB); // Subtle border
+  static const Color borderSubtle = Color(0xFFEEF2F6); // Ultra light card outline
+  static const Color dividerColor = Color(0xFFF3F4F6); // Section divider
+
+  // --- Text Colors ---
+  static const Color textBlack = Color(0xFF111827); // Bold headers & primary titles
+  static const Color textDark = Color(0xFF1F2937); // Standard body text
+  static const Color textMuted = Color(0xFF6B7280); // Subtitles, durations, exercises count
+  static const Color textPlaceholder = Color(0xFF9CA3AF); // Search & input placeholder
+
+  // --- Backward compatibility aliases for existing detector / HUD layers ---
+  static const Color darkBg = Color(0xFFF8F9FA);
+  static const Color darkSurface = Color(0xFFFFFFFF);
+  static const Color darkSurfaceElevated = Color(0xFFF1F3F6);
+  static const Color darkBorder = Color(0xFFE5E7EB);
+  static const Color darkBorderActive = Color(0xFF0066FF);
   static const Color emeraldAligned = leapGreen;
   static const Color coralFault = leapRed;
   static const Color amberWarning = leapYellow;
   static const Color navyAccent = leapBlue;
-
-  // --- Dark Athletic Surfaces (Obsidian & Charcoal) ---
-  static const Color darkBg = Color(0xFF0C0E14); // Deep pitch sports background
-  static const Color darkSurface = Color(0xFF141923); // Elevated athletic card
-  static const Color darkSurfaceElevated = Color(0xFF1E2534); // Higher elevation card
-  static const Color darkBorder = Color(0xFF263246); // High-tech subtle border
-  static const Color darkBorderActive = Color(0xFF3B4D6B); // Focused border
-
-  // --- Translucent HUD Overlays ---
-  static const Color hudOverlayBg = Color(0xDC090B10);
+  static const Color hudOverlayBg = Color(0xD8000000);
   static const Color hudPillBg = Color(0xB3141923);
 
-  // --- Gradients ---
+  // --- Signature Gradients ---
+  static const LinearGradient blueCardGradient = LinearGradient(
+    colors: [Color(0xFF0066FF), Color(0xFF004FD6)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient skyCardGradient = LinearGradient(
+    colors: [Color(0xFFD4EBF9), Color(0xFFBAE0F7)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient darkCardGradient = LinearGradient(
+    colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
   static const LinearGradient flameGradient = LinearGradient(
     colors: [Color(0xFFFF3D00), Color(0xFFFF7A00)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  static const LinearGradient cyanElectricGradient = LinearGradient(
-    colors: [Color(0xFF00E5FF), Color(0xFF0072FF)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient greenSuccessGradient = LinearGradient(
-    colors: [Color(0xFF00E676), Color(0xFF00B0FF)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient yellowStreakGradient = LinearGradient(
-    colors: [Color(0xFFFFD600), Color(0xFFFF6D00)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient purpleZenGradient = LinearGradient(
-    colors: [Color(0xFF7C4DFF), Color(0xFFE040FB)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient cardGradient = LinearGradient(
-    colors: [Color(0xFF171D2A), Color(0xFF11151F)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient cardGlowGradient = LinearGradient(
-    colors: [Color(0x2200E5FF), Color(0x0500E5FF)],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
-
-  // --- Theme Configuration ---
-  static ThemeData get darkTheme {
+  // --- Theme Configuration (Exact Light Theme Default) ---
+  static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: darkBg,
-      colorScheme: const ColorScheme.dark(
-        primary: leapFlame,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: bgLight,
+      colorScheme: const ColorScheme.light(
+        primary: leapBlue,
         secondary: leapCyan,
-        tertiary: leapGreen,
+        surface: surfaceWhite,
         error: leapRed,
-        surface: darkSurface,
+        onPrimary: Colors.white,
+        onSurface: textBlack,
       ),
       fontFamily: 'Roboto',
       appBarTheme: const AppBarTheme(
-        backgroundColor: darkBg,
+        backgroundColor: surfaceWhite,
+        foregroundColor: textBlack,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: Colors.white,
-          fontSize: 19,
+          color: textBlack,
+          fontSize: 20,
           fontWeight: FontWeight.w900,
           letterSpacing: 0.2,
         ),
+        iconTheme: IconThemeData(color: textBlack),
       ),
       cardTheme: CardThemeData(
-        color: darkSurface,
+        color: surfaceWhite,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: darkBorder, width: 1.2),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: borderSubtle, width: 1.0),
         ),
       ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: leapFlame,
-          foregroundColor: Colors.white,
-          elevation: 4,
-          shadowColor: leapFlame.withValues(alpha: 0.4),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.8,
-          ),
-        ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: surfaceWhite,
+        selectedItemColor: leapBlue,
+        unselectedItemColor: Color(0xFF8E95A2),
+        selectedLabelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
+        unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+        type: BottomNavigationBarType.fixed,
+        elevation: 8,
       ),
     );
   }
+
+  // Fallback dark theme alias returning light theme or tuned dark
+  static ThemeData get darkTheme => lightTheme;
 }

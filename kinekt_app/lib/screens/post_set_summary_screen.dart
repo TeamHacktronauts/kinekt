@@ -5,13 +5,16 @@ import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/rest_coach_service.dart';
 import '../widgets/skeleton_custom_painter.dart';
-import '../widgets/audit_card.dart';
-import '../widgets/bento_card.dart';
-import 'bento_home_screen.dart';
+import 'main_shell_screen.dart';
 
-/// Leap Fitness Celebration & Form Audit Summary Screen
-/// Displays celebratory milestones, calorie burn, duration, signature Leap workout
-/// feedback selector (Too Easy, Just Right, Too Hard), and vernacular AI rest coaching.
+/// Product-Engineered Post-Set Celebration & Movement Audit Screen
+/// 100% Ad-Free Clean Athletic Experience:
+/// - Celebratory milestone banner with calorie and duration stats
+/// - Form quality rating (Too Easy, Just Right, Too Hard)
+/// - 33-point MediaPipe peak wireframe preview
+/// - Vernacular AI Rest Coach breakdown & interactive Q&A
+/// - DPDP Act 2026 Zero-Video-Upload verified audit
+/// - Direct navigation into ReportTab analytics
 class PostSetSummaryScreen extends StatefulWidget {
   final SessionTelemetry telemetry;
   final Map<int, Point3D> peakWireframe;
@@ -39,10 +42,10 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
   final TextEditingController _qaController = TextEditingController();
 
   SessionAnalysisResult? _analysis;
-  bool _isLoading = true;
+  bool _isLoading = false;
   String? _qaAnswer;
   bool _isQaLoading = false;
-  String _selectedWorkoutFeedback = 'Just Right'; // Leap Fitness feedback: 'Too Easy', 'Just Right', 'Too Hard'
+  String _selectedWorkoutFeedback = 'Just Right';
 
   @override
   void initState() {
@@ -51,12 +54,20 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
   }
 
   Future<void> _fetchAnalysis() async {
-    final result = await _coachService.analyzeCompletedSession(widget.telemetry);
-    if (mounted) {
-      setState(() {
-        _analysis = result;
-        _isLoading = false;
-      });
+    try {
+      final result = await _coachService.analyzeCompletedSession(widget.telemetry);
+      if (mounted) {
+        setState(() {
+          _analysis = result;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -89,56 +100,85 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
   void _shareFormCard() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: KinektTheme.darkSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (_) {
         return Container(
           padding: const EdgeInsets.all(24.0),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1D5DB),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'SHAREABLE FORM CARD READY',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white),
+                    'Shareable Form Card Ready',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: KinektTheme.textBlack,
+                    ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: KinektTheme.leapGreen.withValues(alpha: 0.2),
+                      color: const Color(0xFFE8F5E9),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Text('0 BYTES VIDEO USED', style: TextStyle(fontSize: 10, color: KinektTheme.leapGreen, fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      '0 BYTES VIDEO',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFF2E7D32),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               const Text(
                 'Your peak-rep wireframe snapshot and privacy-verified movement score are compiled into an athletic Form Card badge.',
-                style: TextStyle(fontSize: 12, color: Colors.white70),
+                style: TextStyle(fontSize: 13, color: Color(0xFF6B7280), height: 1.35),
               ),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
+                height: 50,
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.share_outlined, size: 18),
-                  label: const Text('EXPORT FORM CARD PNG'),
+                  label: const Text(
+                    'EXPORT FORM CARD PNG',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                  ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: KinektTheme.leapFlame,
+                    backgroundColor: KinektTheme.leapBlue,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
                   ),
                   onPressed: () {
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Form Card exported successfully! (0 bytes video transmitted)'),
-                        backgroundColor: KinektTheme.leapGreen,
+                        backgroundColor: KinektTheme.leapBlue,
+                        duration: Duration(seconds: 1),
                       ),
                     );
                   },
@@ -151,25 +191,42 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
     );
   }
 
+  void _finishAndReturn() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => MainShellScreen(
+          consentService: widget.consentService,
+          initialIndex: 2, // Go directly to Report Tab to view updated stats!
+        ),
+      ),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: KinektTheme.darkBg,
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(color: KinektTheme.leapFlame),
+            children: const [
+              CircularProgressIndicator(color: KinektTheme.leapBlue),
               SizedBox(height: 16),
               Text(
-                'COMPILING LEAP WORKOUT AUDIT...',
-                style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+                'COMPILING WORKOUT AUDIT...',
+                style: TextStyle(
+                  color: KinektTheme.textBlack,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                ),
               ),
               SizedBox(height: 4),
               Text(
                 '0 Bytes Video Stored • 2KB Kinematic Telemetry',
-                style: TextStyle(color: KinektTheme.leapGreen, fontSize: 11),
+                style: TextStyle(color: Color(0xFF059669), fontSize: 11, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -182,20 +239,26 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
     final estimatedCalories = (widget.telemetry.durationSeconds * 0.12 + widget.telemetry.totalReps * 0.8).round();
 
     return Scaffold(
-      backgroundColor: KinektTheme.darkBg,
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('WORKOUT COMPLETED'),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        titleSpacing: 16,
+        title: const Text(
+          'WORKOUT COMPLETED',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: KinektTheme.textBlack,
+            letterSpacing: 0.5,
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.close, color: Colors.white70),
-            onPressed: () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (_) => BentoHomeScreen(consentService: widget.consentService),
-                ),
-              );
-            },
+            icon: const Icon(Icons.close_rounded, color: KinektTheme.textBlack, size: 24),
+            onPressed: _finishAndReturn,
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: SingleChildScrollView(
@@ -203,42 +266,31 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- LEAP FITNESS CELEBRATION HERO BANNER ---
+            // --- 1. CELEBRATION HERO BANNER ---
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2B1115), Color(0xFF151924)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: KinektTheme.blueCardGradient,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: KinektTheme.leapFlame.withValues(alpha: 0.4)),
                 boxShadow: [
                   BoxShadow(
-                    color: KinektTheme.leapFlame.withValues(alpha: 0.2),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
+                    color: KinektTheme.leapBlue.withValues(alpha: 0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
                   ),
                 ],
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      gradient: KinektTheme.flameGradient,
+                    width: 54,
+                    height: 54,
+                    decoration: const BoxDecoration(
+                      color: Colors.white24,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: KinektTheme.leapFlame.withValues(alpha: 0.5),
-                          blurRadius: 14,
-                        ),
-                      ],
                     ),
                     child: const Center(
-                      child: Icon(Icons.emoji_events, color: Colors.white, size: 30),
+                      child: Icon(Icons.emoji_events_rounded, color: Colors.white, size: 30),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -266,10 +318,9 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 14),
 
-            // --- LEAP FITNESS 3 KEY METRICS BAR (TIME, KCAL, EXERCISES) ---
+            // --- 2. 3 KEY METRICS BAR (DURATION, KCAL, REPS) ---
             Row(
               children: [
                 Expanded(
@@ -277,41 +328,47 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                     Icons.timer_outlined,
                     '${(widget.telemetry.durationSeconds / 60).toStringAsFixed(1)}m',
                     'DURATION',
-                    KinektTheme.leapCyan,
+                    KinektTheme.leapBlue,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _buildMetricSummaryCard(
-                    Icons.local_fire_department,
+                    Icons.local_fire_department_outlined,
                     '$estimatedCalories',
                     'EST. KCAL',
-                    KinektTheme.leapFlame,
+                    const Color(0xFFFF5722),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _buildMetricSummaryCard(
-                    Icons.fitness_center,
+                    Icons.fitness_center_outlined,
                     widget.telemetry.exercise.isHoldExercise
                         ? '${widget.telemetry.holdDurationSeconds?.toStringAsFixed(0) ?? "30"}s'
                         : '${widget.telemetry.totalReps}',
                     widget.telemetry.exercise.isHoldExercise ? 'HOLD TIME' : 'TOTAL REPS',
-                    KinektTheme.leapGreen,
+                    const Color(0xFF10B981),
                   ),
                 ),
               ],
             ),
-
             const SizedBox(height: 16),
 
-            // --- LEAP FITNESS SIGNATURE WORKOUT FEEDBACK SELECTOR ---
+            // --- 3. WORKOUT PACING & DIFFICULTY FEEDBACK ---
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: KinektTheme.darkSurface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: KinektTheme.darkBorder),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x06000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,16 +376,16 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                   const Text(
                     'HOW WAS THIS WORKOUT?',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.8,
-                      color: Colors.white70,
+                      color: KinektTheme.textBlack,
                     ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
                     'Your feedback automatically adjusts the difficulty for future workouts.',
-                    style: TextStyle(fontSize: 11, color: Colors.white54),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                   ),
                   const SizedBox(height: 14),
                   Row(
@@ -343,38 +400,55 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // --- MOVEMENT SCORE & PEAK WIREFRAME ---
+            // --- 4. MOVEMENT ALIGNMENT SCORE & PEAK WIREFRAME ---
             Row(
               children: [
-                // Form Score Circle
+                // Alignment score card
                 Expanded(
                   flex: 5,
-                  child: BentoCard(
+                  child: Container(
                     padding: const EdgeInsets.all(18.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x06000000),
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         const Text(
                           'ALIGNMENT SCORE',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: 1.0),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF6B7280),
+                            letterSpacing: 0.8,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '$formScore%',
                           style: TextStyle(
-                            fontSize: 42,
+                            fontSize: 38,
                             fontWeight: FontWeight.w900,
-                            color: isHigh ? KinektTheme.leapGreen : KinektTheme.leapYellow,
-                            fontFamily: 'monospace',
+                            color: isHigh ? const Color(0xFF059669) : const Color(0xFFD97706),
                           ),
                         ),
+                        const SizedBox(height: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
-                            color: (isHigh ? KinektTheme.leapGreen : KinektTheme.leapYellow).withValues(alpha: 0.2),
+                            color: (isHigh ? const Color(0xFF059669) : const Color(0xFFD97706))
+                                .withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -382,7 +456,7 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: isHigh ? KinektTheme.leapGreen : KinektTheme.leapYellow,
+                              color: isHigh ? const Color(0xFF059669) : const Color(0xFFD97706),
                             ),
                           ),
                         ),
@@ -390,35 +464,60 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
 
                 // Peak-Rep 33-point Wireframe
                 Expanded(
                   flex: 6,
-                  child: BentoCard(
-                    padding: const EdgeInsets.all(10.0),
+                  child: Container(
+                    padding: const EdgeInsets.all(12.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x06000000),
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'PEAK WIREFRAME',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: 0.5),
+                          children: const [
+                            Flexible(
+                              child: Text(
+                                'PEAK WIREFRAME',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF6B7280),
+                                  letterSpacing: 0.4,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
+                            SizedBox(width: 4),
                             Text(
-                              '₹0 RAM Math',
-                              style: TextStyle(fontSize: 9.5, color: KinektTheme.leapGreen, fontWeight: FontWeight.bold),
+                              '₹0 RAM',
+                              style: TextStyle(
+                                fontSize: 9.0,
+                                color: Color(0xFF059669),
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Container(
                           height: 110,
                           decoration: BoxDecoration(
-                            color: Colors.black45,
-                            borderRadius: BorderRadius.circular(10),
+                            color: const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: CustomPaint(
                             size: const Size(double.infinity, 110),
@@ -437,16 +536,22 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                 ),
               ],
             ),
-
             const SizedBox(height: 16),
 
-            // --- VERNACULAR AI REST COACH SUMMARY ---
+            // --- 5. VERNACULAR AI REST COACH SUMMARY ---
             Container(
               padding: const EdgeInsets.all(18.0),
               decoration: BoxDecoration(
-                color: KinektTheme.darkSurface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: KinektTheme.leapGreen.withValues(alpha: 0.3)),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x06000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,33 +559,46 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.record_voice_over_outlined, color: KinektTheme.leapGreen, size: 20),
+                      Row(
+                        children: const [
+                          Icon(Icons.record_voice_over_outlined,
+                              color: KinektTheme.leapBlue, size: 20),
                           SizedBox(width: 8),
                           Text(
-                            'Vernacular Rest Coach',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
+                            'Vernacular AI Coach',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: KinektTheme.textBlack,
+                            ),
                           ),
                         ],
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white12,
-                          borderRadius: BorderRadius.circular(6),
+                          color: const Color(0xFFF1F3F6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           widget.userConsent.preferredLanguage.toUpperCase(),
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white70),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            color: KinektTheme.leapBlue,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Text(
-                    _analysis?.vernacularSummary ?? 'Solid biomechanical execution!',
-                    style: const TextStyle(fontSize: 13.5, color: Colors.white, height: 1.45),
+                    _analysis?.vernacularSummary ?? 'Great session! Your form was consistent throughout.',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      color: KinektTheme.textBlack,
+                      height: 1.45,
+                    ),
                   ),
                   const SizedBox(height: 14),
 
@@ -488,17 +606,23 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: KinektTheme.darkSurfaceElevated,
+                      color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFEEF2F6)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.fitness_center, size: 16, color: KinektTheme.leapOrange),
+                        const Icon(Icons.tips_and_updates_outlined,
+                            size: 18, color: Color(0xFFFF9800)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Next cue: ${_analysis?.topCorrection ?? "Maintain consistent tempo"}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70),
+                            'Form cue: ${_analysis?.topCorrection ?? "Maintain steady cadence on every repetition."}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF4B5563),
+                            ),
                           ),
                         ),
                       ],
@@ -507,34 +631,50 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // --- VERNACULAR Q&A CONSULTATION INPUT ---
-            BentoCard(
-              padding: const EdgeInsets.all(16.0),
+            // --- 6. ASK YOUR AI REST COACH INPUT ---
+            Container(
+              padding: const EdgeInsets.all(18.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x06000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'ASK YOUR AI REST COACH',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: 0.8),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF6B7280),
+                      letterSpacing: 0.8,
+                    ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
                         child: TextField(
                           controller: _qaController,
-                          style: const TextStyle(color: Colors.white, fontSize: 13),
+                          style: const TextStyle(color: KinektTheme.textBlack, fontSize: 13),
                           decoration: InputDecoration(
                             hintText: 'e.g. "How can I improve my knee depth?"',
-                            hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+                            hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12.5),
                             filled: true,
-                            fillColor: KinektTheme.darkSurfaceElevated,
+                            fillColor: const Color(0xFFF1F3F6),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                               borderSide: BorderSide.none,
                             ),
                           ),
@@ -544,13 +684,16 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                       IconButton(
                         onPressed: _isQaLoading ? null : _askQuestion,
                         style: IconButton.styleFrom(
-                          backgroundColor: KinektTheme.leapFlame,
+                          backgroundColor: KinektTheme.leapBlue,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.all(12),
                         ),
                         icon: _isQaLoading
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Icon(Icons.send, size: 18),
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.send_rounded, size: 18),
                       ),
                     ],
                   ),
@@ -559,97 +702,114 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: KinektTheme.darkSurfaceElevated,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: KinektTheme.leapFlame.withValues(alpha: 0.3)),
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
                       ),
                       child: Text(
                         _qaAnswer!,
-                        style: const TextStyle(fontSize: 13, color: Colors.white70, height: 1.4),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF1E3A8A), height: 1.4),
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // Credit Stewardship Audit
-            AuditCard(
-              audit: _analysis?.creditAudit ??
-                  const CreditAudit(
-                    payloadBytes: 1840,
-                    inputTokens: 250,
-                    outputTokens: 75,
-                    estimatedCostInr: 0.04,
-                    videoBytesUploaded: 0,
-                    aiProvider: 'ai_studio',
+            // --- 7. DPDP ACT PRIVACY & ZERO-VIDEO GUARANTEE ---
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFEEF2F6)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.verified_user_rounded,
+                        color: Color(0xFF059669), size: 20),
                   ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'DPDP Act 2026 Privacy Guaranteed',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: KinektTheme.textBlack,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '0 bytes of video uploaded • 2KB edge kinematics only',
+                          style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-
             const SizedBox(height: 20),
 
-            // Share Form Card Button
+            // --- 8. SHARE FORM CARD ---
             SizedBox(
               width: double.infinity,
               height: 48,
               child: OutlinedButton.icon(
-                icon: const Icon(Icons.share, size: 18, color: Colors.white),
+                icon: const Icon(Icons.share_outlined, size: 18, color: KinektTheme.leapBlue),
                 label: const Text(
                   'EXPORT ATHLETIC FORM CARD (PNG)',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 0.8, color: Colors.white),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12,
+                    letterSpacing: 0.8,
+                    color: KinektTheme.leapBlue,
+                  ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.white24, width: 1.2),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  side: const BorderSide(color: Color(0xFFBFDBFE), width: 1.2),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                 ),
                 onPressed: _shareFormCard,
               ),
             ),
+            const SizedBox(height: 12),
 
-            const SizedBox(height: 10),
-
-            // Finish & Return Button
+            // --- 9. FINISH & VIEW REPORT BUTTON ---
             SizedBox(
               width: double.infinity,
               height: 52,
-              child: ElevatedButton(
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.check_circle_rounded, size: 20),
+                label: const Text(
+                  'FINISH & VIEW REPORT',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
+                ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  backgroundColor: KinektTheme.leapBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
                 ),
-                onPressed: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (_) => BentoHomeScreen(consentService: widget.consentService),
-                    ),
-                  );
-                },
-                child: Ink(
-                  decoration: BoxDecoration(
-                    gradient: KinektTheme.flameGradient,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Container(
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'FINISH & RETURN HOME',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.0,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
+                onPressed: _finishAndReturn,
               ),
             ),
-
-            const SizedBox(height: 40),
+            const SizedBox(height: 36),
           ],
         ),
       ),
@@ -660,9 +820,16 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
-        color: KinektTheme.darkSurface,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: KinektTheme.darkBorder),
+        border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,14 +840,23 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.white60, letterSpacing: 0.5),
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF9CA3AF),
+                  letterSpacing: 0.5,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: KinektTheme.textBlack,
+            ),
           ),
         ],
       ),
@@ -693,17 +869,15 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _selectedWorkoutFeedback = label),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected
-                ? KinektTheme.leapFlame.withValues(alpha: 0.2)
-                : KinektTheme.darkSurfaceElevated,
-            borderRadius: BorderRadius.circular(12),
+            color: isSelected ? const Color(0xFFE8F1FF) : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? KinektTheme.leapFlame : KinektTheme.darkBorder,
-              width: isSelected ? 1.5 : 1.0,
+              color: isSelected ? KinektTheme.leapBlue : const Color(0xFFE2E8F0),
+              width: isSelected ? 1.8 : 1.0,
             ),
           ),
           child: Column(
@@ -713,9 +887,9 @@ class _PostSetSummaryScreenState extends State<PostSetSummaryScreen> {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: isSelected ? Colors.white : Colors.white60,
+                  color: isSelected ? KinektTheme.leapBlue : const Color(0xFF6B7280),
                 ),
               ),
             ],

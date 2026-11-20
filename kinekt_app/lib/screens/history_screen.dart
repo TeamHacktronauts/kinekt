@@ -1,317 +1,363 @@
 import 'package:flutter/material.dart';
 import '../core/theme/kinekt_theme.dart';
-import '../widgets/bento_card.dart';
+import '../services/fitness_data_service.dart';
 
-class HistoryItem {
-  final String exerciseName;
-  final int formScore;
-  final String date;
-  final String detail;
-  final int calories;
-  final int durationMinutes;
-
-  const HistoryItem({
-    required this.exerciseName,
-    required this.formScore,
-    required this.date,
-    required this.detail,
-    required this.calories,
-    required this.durationMinutes,
-  });
-}
-
-/// Leap Fitness Workout History & Monthly Habit Calendar
-/// Features interactive monthly calendar with workout checkmark days,
-/// total calorie & minute trackers, and detailed past workout telemetry cards.
-class HistoryScreen extends StatelessWidget {
+/// Product-Engineered Workout History & Habit Analytics Screen
+/// 100% Ad-Free Clean Health & Fitness Hub:
+/// - Real persistent history loaded from FitnessDataService
+/// - Interactive monthly calendar habit grid with completion checkmarks
+/// - Total metrics (Workouts, Calories, Minutes)
+/// - Detailed session breakdown cards
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
-  static const List<HistoryItem> mockHistory = [
-    HistoryItem(
-      exerciseName: 'Full Body Fat Burning (Day 4)',
-      formScore: 94,
-      date: 'Today, 8:40 AM',
-      detail: '14 Exercises • Knee depth 92° • 0 Valgus faults',
-      calories: 185,
-      durationMinutes: 16,
-    ),
-    HistoryItem(
-      exerciseName: 'Chest & Arms Push-Up Blitz',
-      formScore: 82,
-      date: 'Yesterday, 6:15 PM',
-      detail: '12 Push-ups • Spine line 164° • 1 Sag alert',
-      calories: 160,
-      durationMinutes: 14,
-    ),
-    HistoryItem(
-      exerciseName: 'Warrior II & Balance Flow',
-      formScore: 89,
-      date: '17 Nov, 7:30 AM',
-      detail: '45s Hold • Front knee 94° • Arms 178°',
-      calories: 110,
-      durationMinutes: 12,
-    ),
-    HistoryItem(
-      exerciseName: 'Six Pack Abs & Core',
-      formScore: 96,
-      date: '16 Nov, 8:00 AM',
-      detail: '16 Crunches • Core contraction 95%',
-      calories: 140,
-      durationMinutes: 15,
-    ),
-    HistoryItem(
-      exerciseName: 'Plank & Spine Alignment',
-      formScore: 86,
-      date: '15 Nov, 6:45 PM',
-      detail: '60s Hold • Spine alignment 172°',
-      calories: 95,
-      durationMinutes: 10,
-    ),
-  ];
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  int _totalWorkouts = 0;
+  int _totalCalories = 0;
+  int _totalMinutes = 0;
+  Set<int> _completedDays = {};
+  List<CompletedWorkoutRecord> _workouts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistoryData();
+  }
+
+  Future<void> _loadHistoryData() async {
+    final workoutsCount = await FitnessDataService().getTotalWorkouts();
+    final calories = await FitnessDataService().getTotalCalories();
+    final minutes = await FitnessDataService().getTotalMinutes();
+    final days = await FitnessDataService().getCompletedDayDatesForCurrentWeek();
+    final records = await FitnessDataService().getCompletedWorkouts();
+
+    if (mounted) {
+      setState(() {
+        _totalWorkouts = workoutsCount;
+        _totalCalories = calories;
+        _totalMinutes = minutes;
+        _completedDays = days;
+        _workouts = records;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: KinektTheme.darkBg,
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('WORKOUT HISTORY & HABITS'),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: KinektTheme.textBlack, size: 26),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'WORKOUT HISTORY',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: KinektTheme.textBlack,
+            letterSpacing: 0.5,
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.share_outlined, color: Colors.white),
+            icon: const Icon(Icons.share_outlined, color: KinektTheme.leapBlue, size: 22),
             tooltip: 'Share Streak',
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Streak badge ready to share!'),
-                  backgroundColor: KinektTheme.leapFlame,
+                  backgroundColor: KinektTheme.leapBlue,
+                  duration: Duration(seconds: 1),
                 ),
               );
             },
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         children: [
-          // Total Overview Stats (Leap Fitness Banner)
-          Row(
-            children: [
-              Expanded(child: _buildStatTile('24', 'TOTAL WORKOUTS', KinektTheme.leapFlame, Icons.fitness_center)),
-              const SizedBox(width: 8),
-              Expanded(child: _buildStatTile('3,680', 'EST. KCAL', KinektTheme.leapOrange, Icons.local_fire_department)),
-              const SizedBox(width: 8),
-              Expanded(child: _buildStatTile('340', 'TOTAL MINS', KinektTheme.leapCyan, Icons.timer_outlined)),
-            ],
-          ),
-
-          const SizedBox(height: 18),
-
-          // --- LEAP FITNESS MONTHLY CALENDAR GRID ---
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: KinektTheme.darkSurface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: KinektTheme.darkBorder),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+                // 1. Total Overview Stats
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.calendar_today, size: 16, color: KinektTheme.leapFlame),
-                        SizedBox(width: 8),
-                        Text(
-                          'NOVEMBER 2026',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
+                    Expanded(
+                      child: _buildStatTile('$_totalWorkouts', 'WORKOUTS', KinektTheme.leapBlue, Icons.fitness_center_rounded),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: KinektTheme.leapGreen.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        '5 WORKOUTS COMPLETED',
-                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: KinektTheme.leapGreen),
-                      ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildStatTile('$_totalCalories', 'EST. KCAL', const Color(0xFFFF5722), Icons.local_fire_department_rounded),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildStatTile('$_totalMinutes', 'TOTAL MINS', const Color(0xFF10B981), Icons.timer_outlined),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
 
-                // Days of week header
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-                      .map((d) => Text(
-                            d,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white38),
-                          ))
-                      .toList(),
-                ),
-                const SizedBox(height: 8),
-
-                // Mini Calendar Grid (simulated November dates)
-                _buildCalendarDaysRow([1, 2, 3, 4, 5, 6, 7], []),
-                _buildCalendarDaysRow([8, 9, 10, 11, 12, 13, 14], []),
-                _buildCalendarDaysRow([15, 16, 17, 18, 19, 20, 21], [15, 16, 17, 18, 19]),
-                _buildCalendarDaysRow([22, 23, 24, 25, 26, 27, 28], []),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Header
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'PAST SESSIONS & TELEMETRY',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
-                  color: Colors.white60,
-                ),
-              ),
-              Text(
-                '0 Video Bytes • DPDP 2026',
-                style: TextStyle(fontSize: 10, color: KinektTheme.leapGreen, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // History Log Items
-          ...mockHistory.map((item) {
-            final isHigh = item.formScore >= 85;
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10.0),
-              child: BentoCard(
-                padding: const EdgeInsets.all(14.0),
-                child: Row(
-                  children: [
-                    // Form Score Ring / Badge
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: (isHigh ? KinektTheme.leapGreen : KinektTheme.leapYellow).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: (isHigh ? KinektTheme.leapGreen : KinektTheme.leapYellow).withValues(alpha: 0.4),
-                        ),
+                // 2. Monthly Calendar Habit Grid
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x06000000),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
                       ),
-                      child: Center(
-                        child: Text(
-                          '${item.formScore}%',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: isHigh ? KinektTheme.leapGreen : KinektTheme.leapYellow,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-
-                    // Exercise Title & Metrics
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            item.exerciseName,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            item.detail,
-                            style: const TextStyle(fontSize: 11, color: Colors.white70),
-                          ),
-                          const SizedBox(height: 4),
                           Row(
-                            children: [
+                            children: const [
+                              Icon(Icons.calendar_month_rounded, size: 18, color: KinektTheme.leapBlue),
+                              SizedBox(width: 8),
                               Text(
-                                item.date,
-                                style: const TextStyle(fontSize: 10, color: Colors.white38),
-                              ),
-                              const Spacer(),
-                              Text(
-                                '${item.calories} Kcal • ${item.durationMinutes} Mins',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: KinektTheme.leapOrange,
+                                'NOVEMBER 2026',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.8,
+                                  color: KinektTheme.textBlack,
                                 ),
                               ),
                             ],
                           ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8F1FF),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '$_totalWorkouts COMPLETED',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                color: KinektTheme.leapBlue,
+                              ),
+                            ),
+                          ),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Days of week header
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+                            .map((d) => Text(
+                                  d,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF9CA3AF),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Calendar Rows
+                      _buildCalendarDaysRow([1, 2, 3, 4, 5, 6, 7]),
+                      _buildCalendarDaysRow([8, 9, 10, 11, 12, 13, 14]),
+                      _buildCalendarDaysRow([15, 16, 17, 18, 19, 20, 21]),
+                      _buildCalendarDaysRow([22, 23, 24, 25, 26, 27, 28]),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // 3. Past Sessions List Header
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: const [
+                    Expanded(
+                      child: Text(
+                        'PAST SESSIONS & RECORDS',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                          color: KinektTheme.textBlack,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      '0 Video Bytes • DPDP 2026',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: Color(0xFF059669),
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
-              ),
-            );
-          }),
-        ],
-      ),
+                const SizedBox(height: 12),
+
+                // 4. Session Records
+                if (_workouts.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFEEF2F6)),
+                    ),
+                    child: Column(
+                      children: const [
+                        Icon(Icons.directions_run_rounded, size: 38, color: Color(0xFF9CA3AF)),
+                        SizedBox(height: 10),
+                        Text(
+                          'No workout sessions recorded yet',
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: KinektTheme.textBlack),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Complete your first routine in the Training tab to start your streak!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  ..._workouts.map((record) {
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12.0),
+                      padding: const EdgeInsets.all(16.0),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x04000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE8F1FF),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.fitness_center_rounded,
+                                color: KinektTheme.leapBlue, size: 22),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  record.title,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                    color: KinektTheme.textBlack,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${record.durationSeconds ~/ 60} mins • ${record.calories} Kcal • ${record.reps} Reps',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Completed on ${record.date.day} Nov 2026',
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF9CA3AF)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.check_circle_rounded,
+                              color: Color(0xFF059669), size: 22),
+                        ],
+                      ),
+                    );
+                  }),
+                const SizedBox(height: 24),
+              ],
+            ),
     );
   }
 
   Widget _buildStatTile(String value, String label, Color accent, IconData icon) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       decoration: BoxDecoration(
-        color: KinektTheme.darkSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: KinektTheme.darkBorder),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: accent),
+          Icon(icon, size: 18, color: accent),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: KinektTheme.textBlack),
           ),
+          const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.white54, letterSpacing: 0.5),
+            style: const TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF9CA3AF),
+              letterSpacing: 0.5,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCalendarDaysRow(List<int> days, List<int> completedDays) {
+  Widget _buildCalendarDaysRow(List<int> days) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: days.map((day) {
-          final isCompleted = completedDays.contains(day);
-          final isToday = day == 19;
+          final isCompleted = _completedDays.contains(day);
+          final isToday = day == 20;
 
           return Container(
             width: 32,
@@ -319,19 +365,19 @@ class HistoryScreen extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isCompleted
-                  ? KinektTheme.leapGreen
-                  : (isToday ? KinektTheme.leapFlame.withValues(alpha: 0.2) : Colors.transparent),
-              border: isToday ? Border.all(color: KinektTheme.leapFlame, width: 1.5) : null,
+                  ? KinektTheme.leapBlue
+                  : (isToday ? const Color(0xFFE8F1FF) : Colors.transparent),
+              border: isToday ? Border.all(color: KinektTheme.leapBlue, width: 1.5) : null,
             ),
             child: Center(
               child: isCompleted
-                  ? const Icon(Icons.check, size: 16, color: Colors.black)
+                  ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
                   : Text(
                       '$day',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isToday ? KinektTheme.leapFlame : Colors.white70,
+                        fontSize: 12,
+                        fontWeight: isToday ? FontWeight.w900 : FontWeight.w600,
+                        color: isToday ? KinektTheme.leapBlue : const Color(0xFF4B5563),
                       ),
                     ),
             ),
