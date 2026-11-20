@@ -38,7 +38,7 @@ class PlankDetector extends ExerciseDetector {
     final Point3D hip = (useLeft ? leftHip : rightHip)!;
     final Point3D ankle = (useLeft ? leftAnkle : rightAnkle)!;
 
-    final spineAngle = VectorMath.calculateAngle(shoulder, hip, ankle);
+    final spineAngle = VectorMath.calculateSignedSpineAngle(shoulder, hip, ankle);
     final List<String> activeFaults = [];
     bool isHolding = false;
 

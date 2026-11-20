@@ -106,26 +106,69 @@ class VectorMath {
   /// points [a]-[b]-[c]. Uses the arccos dot-product formulation clamped to
   /// `[-1.0, 1.0]`. Degenerate (zero-length) vectors return `180.0`.
   ///
-  /// Zero-allocation scalar implementation avoids temporary Point3D instances.
+  /// Zero-allocation scalar implementation with foreshortening singularity
+  /// regularization: prevents wild 3D angle spikes when a limb points directly
+  /// toward or away from the camera optical axis.
   static double calculateAngle(Point3D a, Point3D b, Point3D c) {
     final v1x = a.x - b.x;
     final v1y = a.y - b.y;
-    final v1z = a.z - b.z;
+    var v1z = a.z - b.z;
 
     final v2x = c.x - b.x;
     final v2y = c.y - b.y;
-    final v2z = c.z - b.z;
+    var v2z = c.z - b.z;
 
-    final mag1Sq = v1x * v1x + v1y * v1y + v1z * v1z;
-    final mag2Sq = v2x * v2x + v2y * v2y + v2z * v2z;
+    final mag1Sq2D = v1x * v1x + v1y * v1y;
+    final mag2Sq2D = v2x * v2x + v2y * v2y;
+    final mag1Sq3D = mag1Sq2D + v1z * v1z;
+    final mag2Sq3D = mag2Sq2D + v2z * v2z;
 
-    if (mag1Sq < 1e-12 || mag2Sq < 1e-12) {
+    if (mag1Sq3D < 1e-12 || mag2Sq3D < 1e-12) {
       return 180.0;
     }
 
+    // Foreshortening Regularization:
+    // If a limb points directly into the camera lens (2D projection < 18% of length),
+    // monocular Z noise causes massive spurious 3D angle swings. We smoothly dampen
+    // the noisy Z component to prevent mathematical singularity spikes.
+    if (mag1Sq2D < 0.0324 * mag1Sq3D) {
+      final damping1 = math.sqrt(mag1Sq2D / (0.0324 * mag1Sq3D));
+      v1z *= damping1;
+    }
+    if (mag2Sq2D < 0.0324 * mag2Sq3D) {
+      final damping2 = math.sqrt(mag2Sq2D / (0.0324 * mag2Sq3D));
+      v2z *= damping2;
+    }
+
+    final effMag1Sq = v1x * v1x + v1y * v1y + v1z * v1z;
+    final effMag2Sq = v2x * v2x + v2y * v2y + v2z * v2z;
+    if (effMag1Sq < 1e-12 || effMag2Sq < 1e-12) return 180.0;
+
     final dot = v1x * v2x + v1y * v2y + v1z * v2z;
-    final cosAngle = (dot / math.sqrt(mag1Sq * mag2Sq)).clamp(-1.0, 1.0);
+    final cosAngle = (dot / math.sqrt(effMag1Sq * effMag2Sq)).clamp(-1.0, 1.0);
     return math.acos(cosAngle) * 180.0 / math.pi;
+  }
+
+  /// Computes the signed spine / body line angle in degrees (180° = aligned).
+  ///
+  /// In camera screen coordinates (+Y points toward the floor):
+  /// - Hip sagging toward the floor produces an angle < 180° (e.g. 150°).
+  /// - Hip piking toward the ceiling produces an angle > 180° (e.g. 205°).
+  static double calculateSignedSpineAngle(Point3D shoulder, Point3D hip, Point3D ankle) {
+    final rawAngle = calculateAngle(shoulder, hip, ankle);
+    final dev = (180.0 - rawAngle).abs();
+    if (dev < 1.0) return 180.0;
+
+    // Midpoint height of the shoulder-ankle reference line
+    final midY = (shoulder.y + ankle.y) * 0.5;
+
+    // In screen coordinates (+Y down), hip.y > midY means hip is sagging toward floor
+    if (hip.y > midY) {
+      return 180.0 - dev;
+    } else {
+      // hip.y < midY means hip is piking toward ceiling
+      return 180.0 + dev;
+    }
   }
 
   /// Calculates trunk lean relative to the vertical gravity vector

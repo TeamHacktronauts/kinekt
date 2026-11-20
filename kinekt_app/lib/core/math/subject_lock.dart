@@ -121,6 +121,18 @@ class SubjectLock {
       return _reject(candidateCentroid, candidateBox);
     }
 
+    // Passerby Scale/Area Invariance:
+    // Reject background or foreground passersby whose bounding box area is
+    // incompatible with the locked subject (e.g. someone walking further behind).
+    final double lockedArea = _lockedBox?.area ?? 0.0;
+    final double candidateArea = candidateBox.area;
+    if (lockedArea > 1e-4 && candidateArea > 1e-4) {
+      final double areaRatio = candidateArea / lockedArea;
+      if (areaRatio < 0.45 || areaRatio > 2.20) {
+        return _reject(candidateCentroid, candidateBox);
+      }
+    }
+
     double threshold = 0.28;
     Point3D? predicted;
     if (dt != null && dt > 0) {

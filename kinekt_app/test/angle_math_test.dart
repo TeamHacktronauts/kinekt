@@ -58,6 +58,28 @@ void main() {
       expect(valgusCaved, greaterThan(10.0));
     });
 
+    test('calculateSignedSpineAngle distinguishes between sag and pike', () {
+      const shoulder = Point3D(0.2, 0.5, 0.0);
+      const ankle = Point3D(0.8, 0.5, 0.0);
+
+      // Aligned spine at y=0.5
+      const hipAligned = Point3D(0.5, 0.5, 0.0);
+      expect(
+        VectorMath.calculateSignedSpineAngle(shoulder, hipAligned, ankle),
+        closeTo(180.0, 0.01),
+      );
+
+      // Sagging hip: y=0.6 (physically lower toward floor in +Y down coords)
+      const hipSagging = Point3D(0.5, 0.6, 0.0);
+      final sagAngle = VectorMath.calculateSignedSpineAngle(shoulder, hipSagging, ankle);
+      expect(sagAngle, lessThan(170.0));
+
+      // Piking hip: y=0.4 (physically higher toward ceiling)
+      const hipPiking = Point3D(0.5, 0.4, 0.0);
+      final pikeAngle = VectorMath.calculateSignedSpineAngle(shoulder, hipPiking, ankle);
+      expect(pikeAngle, greaterThan(190.0));
+    });
+
     test('allReliable requires measured, confident landmarks', () {
       expect(
         VectorMath.allReliable([const Point3D(0, 0, 0, 0.9, true)]),

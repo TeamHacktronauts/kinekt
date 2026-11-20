@@ -165,25 +165,31 @@ class LandmarkTracker {
 
     final safeScale = math.max(objectScale, 0.1);
 
+    // Physiological Z-clamping prevents monocular depth regression spikes
+    // from distorting the tracking filter.
+    final maxZ = safeScale * 2.5;
+    final boundedZ = raw.z.clamp(-maxZ, maxZ);
+    final boundedRaw = Point3D(raw.x, raw.y, boundedZ, likelihood, raw.visible);
+
     // Innovation gating against the predicted position with object scale.
     final predicted = _predict(dt);
     if (predicted != null) {
-      final jump = VectorMath.distance2D(predicted, raw);
+      final jump = VectorMath.distance2D(predicted, boundedRaw);
       final threshold = math.max(
         maxJump * safeScale,
         _velocity.magnitude2D * dt * 1.5 + 0.04 * safeScale,
       );
       if (jump > threshold) {
         _outlierFrames++;
-        _recentRaw.add(raw);
+        _recentRaw.add(boundedRaw);
         if (_recentRaw.length > reacquireFrames) {
           _recentRaw.removeAt(0);
         }
         if (_outlierFrames >= reacquireFrames && _rawIsStable(safeScale)) {
           // The raw signal has been stable at a new location for long enough:
           // this is a genuine re-acquisition, not an occlusion glitch.
-          _initialize(raw);
-          return _emit(raw, predicted: false);
+          _initialize(boundedRaw);
+          return _emit(boundedRaw, predicted: false);
         }
         return _coast(dt, LandmarkCoastReason.outlier);
       }
@@ -192,7 +198,7 @@ class LandmarkTracker {
     _outlierFrames = 0;
     _recentRaw.clear();
 
-    final filtered = _filter.filter(raw, timestamp, objectScale: objectScale);
+    final filtered = _filter.filter(boundedRaw, timestamp, objectScale: objectScale);
     final last = _lastFiltered;
     if (last != null) {
       final instantVelocity = (filtered - last) / dt;
@@ -274,11 +280,12 @@ class LandmarkTracker {
     _velocity = _velocity * 0.85;
 
     if (_invisibleFrames <= maxCoastFrames) {
+      final decay = _invisibleFrames > 3 ? 0.60 : (reason == LandmarkCoastReason.outlier ? 0.80 : 0.90);
       return Point3D(
         predicted.x.clamp(-0.5, 1.5),
         predicted.y.clamp(-0.5, 1.5),
         predicted.z.clamp(-1.0, 1.0),
-        _smoothedLikelihood * (reason == LandmarkCoastReason.outlier ? 0.85 : 0.92),
+        _smoothedLikelihood * decay,
         false,
       );
     }

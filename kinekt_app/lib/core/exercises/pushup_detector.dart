@@ -49,7 +49,7 @@ class PushUpDetector extends ExerciseDetector {
     // actually measured this frame.
     if (VectorMath.allReliable([hip, ankle])) {
       final bodyLineAngle =
-          VectorMath.calculateAngle(shoulder, hip!, ankle!);
+          VectorMath.calculateSignedSpineAngle(shoulder, hip!, ankle!);
       if (bodyLineAngle < 155.0) {
         activeFaults.add('hip_sag');
         recordFault('hip_sag');
