@@ -72,6 +72,22 @@ void main() {
       expect(decision, SubjectLockDecision.accept);
     });
 
+    test('rejects a background passerby with significantly smaller bounding box', () {
+      final lock = SubjectLock();
+      // Primary subject locked with radius 0.20 (area = 0.16)
+      lock.verify(_centroid(0.5, 0.5), _box(0.5, 0.5, r: 0.20), 0.9, null);
+
+      // Passerby passing in background near same centroid with radius 0.06 (area = 0.0144 -> 9% area)
+      final passerbyDecision = lock.verify(
+        _centroid(0.52, 0.51),
+        _box(0.52, 0.51, r: 0.06),
+        0.9,
+        0.033,
+      );
+
+      expect(passerbyDecision, SubjectLockDecision.reject);
+    });
+
     test('reset clears the lock', () {
       final lock = SubjectLock();
       lock.verify(_centroid(0.5, 0.5), _box(0.5, 0.5), 0.9, null);

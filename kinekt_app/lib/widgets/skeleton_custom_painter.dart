@@ -91,50 +91,58 @@ class SkeletonCustomPainter extends CustomPainter {
   static const Set<int> _handJoints = {17, 18, 19, 20, 21, 22};
   static const Set<int> _footJoints = {29, 30, 31, 32};
 
+  static final Paint _alignedPaint = Paint()
+    ..color = KinektTheme.emeraldAligned
+    ..strokeWidth = 3.5
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  static final Paint _stressedPaint = Paint()
+    ..color = KinektTheme.coralFault
+    ..strokeWidth = 4.5
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  static final Paint _estimatedPaint = Paint()
+    ..color = Colors.white.withValues(alpha: 0.28)
+    ..strokeWidth = 2.0
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  static final Paint _detailPaint = Paint()
+    ..color = KinektTheme.emeraldAligned.withValues(alpha: 0.35)
+    ..strokeWidth = 1.8
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  static final Paint _jointPaint = Paint()
+    ..color = Colors.white
+    ..style = PaintingStyle.fill;
+
+  static final Paint _stressedJointPaint = Paint()
+    ..color = KinektTheme.coralFault
+    ..style = PaintingStyle.fill;
+
+  static final Paint _estimatedJointPaint = Paint()
+    ..color = Colors.white.withValues(alpha: 0.30)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.4;
+
+  static final Paint _detailJointPaint = Paint()
+    ..color = Colors.white.withValues(alpha: 0.55)
+    ..style = PaintingStyle.fill;
+
+  static final Paint _jointHaloAligned = Paint()
+    ..color = KinektTheme.emeraldAligned.withValues(alpha: 0.35)
+    ..style = PaintingStyle.fill;
+
+  static final Paint _jointHaloStressed = Paint()
+    ..color = KinektTheme.coralFault.withValues(alpha: 0.35)
+    ..style = PaintingStyle.fill;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (landmarks.isEmpty) return;
-
-    final alignedPaint = Paint()
-      ..color = KinektTheme.emeraldAligned
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final stressedPaint = Paint()
-      ..color = KinektTheme.coralFault
-      ..strokeWidth = 4.5
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final estimatedPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.28)
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final detailPaint = Paint()
-      ..color = KinektTheme.emeraldAligned.withValues(alpha: 0.35)
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final jointPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    final stressedJointPaint = Paint()
-      ..color = KinektTheme.coralFault
-      ..style = PaintingStyle.fill;
-
-    final estimatedJointPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.30)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-
-    final detailJointPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.55)
-      ..style = PaintingStyle.fill;
 
     final bool hasKneeFault =
         activeFaults.any((f) => f.contains('knee') || f.contains('valgus'));
@@ -154,19 +162,19 @@ class SkeletonCustomPainter extends CustomPainter {
       canvas.drawLine(
         _toOffset(p1, size),
         _toOffset(p2, size),
-        measured ? paint : estimatedPaint,
+        measured ? paint : _estimatedPaint,
       );
     }
 
     // Detail bones first so the core skeleton stays on top.
     for (final connection in faceConnections) {
-      drawBone(connection, detailPaint);
+      drawBone(connection, _detailPaint);
     }
     for (final connection in handConnections) {
-      drawBone(connection, detailPaint);
+      drawBone(connection, _detailPaint);
     }
     for (final connection in footConnections) {
-      drawBone(connection, detailPaint);
+      drawBone(connection, _detailPaint);
     }
 
     for (final connection in connections) {
@@ -188,7 +196,7 @@ class SkeletonCustomPainter extends CustomPainter {
 
       drawBone(
         connection,
-        isSegmentStressed ? stressedPaint : alignedPaint,
+        isSegmentStressed ? _stressedPaint : _alignedPaint,
       );
     }
 
@@ -206,7 +214,7 @@ class SkeletonCustomPainter extends CustomPainter {
           (hasArmFault && (idx == 13 || idx == 14));
 
       if (!p.visible) {
-        canvas.drawCircle(offset, isMain ? 4.0 : 2.5, estimatedJointPaint);
+        canvas.drawCircle(offset, isMain ? 4.0 : 2.5, _estimatedJointPaint);
         return;
       }
 
@@ -214,19 +222,15 @@ class SkeletonCustomPainter extends CustomPainter {
         canvas.drawCircle(
           offset,
           isStressed ? 6.5 : 4.5,
-          Paint()
-            ..color = (isStressed
-                    ? KinektTheme.coralFault
-                    : KinektTheme.emeraldAligned)
-                .withValues(alpha: 0.35),
+          isStressed ? _jointHaloStressed : _jointHaloAligned,
         );
         canvas.drawCircle(
           offset,
           isStressed ? 4.0 : 3.0,
-          isStressed ? stressedJointPaint : jointPaint,
+          isStressed ? _stressedJointPaint : _jointPaint,
         );
       } else {
-        canvas.drawCircle(offset, isDetail ? 2.0 : 1.5, detailJointPaint);
+        canvas.drawCircle(offset, isDetail ? 2.0 : 1.5, _detailJointPaint);
       }
     });
   }

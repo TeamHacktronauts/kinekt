@@ -4,6 +4,8 @@ import 'exercise_detector.dart';
 
 class WarriorIiDetector extends ExerciseDetector {
   double? _lastFrameTimestamp;
+  final AdaptiveAngleFilter _kneeFilter = AdaptiveAngleFilter();
+  final AdaptiveAngleFilter _armFilter = AdaptiveAngleFilter();
 
   WarriorIiDetector() : super(ExerciseType.warriorIi);
 
@@ -52,7 +54,8 @@ class WarriorIiDetector extends ExerciseDetector {
 
     // Identify front leg (the bent one, 85-105°) vs back leg (>165°)
     final bool isLeftFront = leftKneeAngle < rightKneeAngle;
-    final frontKneeAngle = isLeftFront ? leftKneeAngle : rightKneeAngle;
+    final rawFrontKneeAngle = isLeftFront ? leftKneeAngle : rightKneeAngle;
+    final frontKneeAngle = _kneeFilter.filter(rawFrontKneeAngle, timestampSeconds);
     final backKneeAngle = isLeftFront ? rightKneeAngle : leftKneeAngle;
 
     // Arm horizontal alignment (left wrist - midpoint shoulders - right wrist)
@@ -61,7 +64,8 @@ class WarriorIiDetector extends ExerciseDetector {
       (lShoulder.y + rShoulder.y) / 2.0,
       (lShoulder.z + rShoulder.z) / 2.0,
     );
-    final armSpanAngle = VectorMath.calculateAngle(lWrist, midShoulder, rWrist);
+    final rawArmSpanAngle = VectorMath.calculateAngle(lWrist, midShoulder, rWrist);
+    final armSpanAngle = _armFilter.filter(rawArmSpanAngle, timestampSeconds);
 
     // Torso vertical alignment
     final midHip = Point3D(
@@ -119,5 +123,7 @@ class WarriorIiDetector extends ExerciseDetector {
   void reset() {
     super.reset();
     _lastFrameTimestamp = null;
+    _kneeFilter.reset();
+    _armFilter.reset();
   }
 }

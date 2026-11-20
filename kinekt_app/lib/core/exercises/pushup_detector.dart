@@ -5,6 +5,8 @@ import 'exercise_detector.dart';
 class PushUpDetector extends ExerciseDetector {
   String _phase = 'up'; // 'up', 'descending', 'bottom', 'ascending'
   double _minElbowAngleInRep = 180.0;
+  bool _lastUseLeft = true;
+  final AdaptiveAngleFilter _angleFilter = AdaptiveAngleFilter();
 
   PushUpDetector() : super(ExerciseType.pushUp);
 
@@ -31,10 +33,23 @@ class PushUpDetector extends ExerciseDetector {
       return ExerciseState(repCount: repCount, currentAngle: 180.0, activePhase: _phase);
     }
 
-    final bool useLeft = leftArmReliable &&
-        (!rightArmReliable ||
-            _armScore(leftShoulder!, leftElbow!, leftWrist!) >=
-                _armScore(rightShoulder!, rightElbow!, rightWrist!));
+    final double leftScore = leftArmReliable
+        ? _armScore(leftShoulder!, leftElbow!, leftWrist!)
+        : -1.0;
+    final double rightScore = rightArmReliable
+        ? _armScore(rightShoulder!, rightElbow!, rightWrist!)
+        : -1.0;
+
+    // Hysteresis bias of +0.10 to currently tracked arm prevents frame-by-frame limb flipping
+    final bool useLeft;
+    if (leftArmReliable && rightArmReliable) {
+      useLeft = _lastUseLeft
+          ? (leftScore + 0.10 >= rightScore)
+          : (leftScore > rightScore + 0.10);
+    } else {
+      useLeft = leftArmReliable;
+    }
+    _lastUseLeft = useLeft;
 
     final Point3D shoulder = (useLeft ? leftShoulder : rightShoulder)!;
     final Point3D elbow = (useLeft ? leftElbow : rightElbow)!;
@@ -42,14 +57,15 @@ class PushUpDetector extends ExerciseDetector {
     final Point3D? hip = useLeft ? leftHip : rightHip;
     final Point3D? ankle = useLeft ? leftAnkle : rightAnkle;
 
-    final elbowAngle = VectorMath.calculateAngle(shoulder, elbow, wrist);
+    final rawElbowAngle = VectorMath.calculateAngle(shoulder, elbow, wrist);
+    final elbowAngle = _angleFilter.filter(rawElbowAngle, timestampSeconds);
     final List<String> activeFaults = [];
 
     // Body alignment check (shoulder - hip - ankle) only when both joints were
     // actually measured this frame.
     if (VectorMath.allReliable([hip, ankle])) {
       final bodyLineAngle =
-          VectorMath.calculateAngle(shoulder, hip!, ankle!);
+          VectorMath.calculateSignedSpineAngle(shoulder, hip!, ankle!);
       if (bodyLineAngle < 155.0) {
         activeFaults.add('hip_sag');
         recordFault('hip_sag');
@@ -100,5 +116,7 @@ class PushUpDetector extends ExerciseDetector {
     super.reset();
     _phase = 'up';
     _minElbowAngleInRep = 180.0;
+    _angleFilter.reset();
+    _lastUseLeft = true;
   }
 }

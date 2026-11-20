@@ -37,11 +37,17 @@ abstract class ExerciseDetector {
     }
   }
 
-  void incrementRep(double timestampSeconds, Map<String, double> peakAnglesForRep) {
+  bool incrementRep(double timestampSeconds, Map<String, double> peakAnglesForRep) {
+    // Rep debounce: reject double-triggers from noisy signal chatter (<450 ms interval)
+    if (_lastRepTimestampSeconds != null &&
+        (timestampSeconds - _lastRepTimestampSeconds!) < 0.45) {
+      return false;
+    }
+
     _repCount++;
     if (_lastRepTimestampSeconds != null) {
       final repDuration = timestampSeconds - _lastRepTimestampSeconds!;
-      if (repDuration > 0.5 && repDuration < 10.0) {
+      if (repDuration >= 0.45 && repDuration < 10.0) {
         _totalRepDurationSum += repDuration;
       }
     }
@@ -58,6 +64,7 @@ abstract class ExerciseDetector {
         ),
       );
     }
+    return true;
   }
 
   void addHoldTime(double deltaSeconds) {
@@ -76,5 +83,53 @@ abstract class ExerciseDetector {
     _recordedFrames.clear();
     _lastRepTimestampSeconds = null;
     _totalRepDurationSum = 0.0;
+  }
+}
+
+/// Adaptive angle filter that eliminates HUD angle flicker during stationary holds
+/// while maintaining zero phase lag during dynamic movement.
+class AdaptiveAngleFilter {
+  double _filtered = 180.0;
+  double? _lastTimestamp;
+  bool _initialized = false;
+
+  double filter(double rawAngle, [double? timestampSeconds]) {
+    if (!rawAngle.isFinite) {
+      return _filtered;
+    }
+    if (!_initialized) {
+      _filtered = rawAngle;
+      _lastTimestamp = timestampSeconds;
+      _initialized = true;
+      return rawAngle;
+    }
+
+    // Discontinuity / pause / test frame check:
+    // If the gap between frames is >= 0.25s or negative, snap immediately
+    // so discrete test frames and resumed streams do not lag.
+    if (timestampSeconds != null && _lastTimestamp != null) {
+      final dt = timestampSeconds - _lastTimestamp!;
+      _lastTimestamp = timestampSeconds;
+      if (dt >= 0.25 || dt < 0.0) {
+        _filtered = rawAngle;
+        return rawAngle;
+      }
+    } else if (timestampSeconds != null) {
+      _lastTimestamp = timestampSeconds;
+    }
+
+    final diff = (rawAngle - _filtered).abs();
+    // High velocity/jump (>8°): snap quickly (alpha=0.75) to prevent lag.
+    // Moderate motion (3°–8°): smooth moderately (alpha=0.45).
+    // Stationary hold (<3°): heavy smoothing (alpha=0.20) to eliminate jitter.
+    final alpha = diff > 8.0 ? 0.75 : (diff > 3.0 ? 0.45 : 0.20);
+    _filtered += (rawAngle - _filtered) * alpha;
+    return _filtered;
+  }
+
+  void reset([double initial = 180.0]) {
+    _filtered = initial;
+    _lastTimestamp = null;
+    _initialized = false;
   }
 }

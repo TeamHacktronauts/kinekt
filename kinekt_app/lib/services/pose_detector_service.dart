@@ -6,6 +6,7 @@ import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 
 import '../core/math/landmark_tracker.dart';
 import '../core/math/pose_coordinates.dart';
+import '../core/math/skeletal_rigidity.dart';
 import '../core/math/subject_lock.dart';
 import '../core/math/vector_math.dart';
 
@@ -82,6 +83,7 @@ class PoseDetectorService {
   PoseDetector? _poseDetector;
   final Map<int, LandmarkTracker> _trackers = {};
   final SubjectLock _subjectLock = SubjectLock();
+  final SkeletalRigiditySolver _rigiditySolver = SkeletalRigiditySolver();
 
   bool _isProcessing = false;
 
@@ -168,6 +170,7 @@ class PoseDetectorService {
         // A genuinely new subject was locked. Drop the old temporal state so
         // the new person's joints are not rejected as implausible jumps.
         _trackers.clear();
+        _rigiditySolver.reset();
       }
 
       final Map<int, Point3D> tracked = _updateTrackers(raw, ts);
@@ -399,7 +402,7 @@ class PoseDetectorService {
     for (final entry in raw.entries) {
       final tracker = _trackers.putIfAbsent(
         entry.key,
-        () => LandmarkTracker(index: entry.key),
+        () => LandmarkTracker.forJoint(entry.key),
       );
       tracked[entry.key] = tracker.update(
         entry.value,
@@ -414,7 +417,8 @@ class PoseDetectorService {
         tracked[entry.key] = entry.value.coast(ts);
       }
     }
-    return tracked;
+    // Apply soft anatomical bone length constraints to eliminate rubber-band limb stretching
+    return _rigiditySolver.apply(tracked);
   }
 
   Map<int, Point3D> _coastAll(double ts) {
@@ -499,14 +503,13 @@ class PoseDetectorService {
     bool hasSubject,
     PoseCoordinateSpace space,
   ) {
-    final visibleCount =
-        landmarks.values.where((p) => p.visible).length;
-    final average = landmarks.isEmpty
-        ? 0.0
-        : landmarks.values
-                .map((p) => p.likelihood)
-                .reduce((a, b) => a + b) /
-            landmarks.length;
+    var visibleCount = 0;
+    var likelihoodSum = 0.0;
+    for (final p in landmarks.values) {
+      if (p.visible) visibleCount++;
+      likelihoodSum += p.likelihood;
+    }
+    final average = landmarks.isEmpty ? 0.0 : likelihoodSum / landmarks.length;
 
     return PoseFrameResult(
       landmarks: landmarks,
@@ -573,6 +576,7 @@ class PoseDetectorService {
   void _resetTracking() {
     _trackers.clear();
     _subjectLock.reset();
+    _rigiditySolver.reset();
     _lastTimestamp = null;
     _lastProcessedTimestamp = null;
     _noPoseFrames = 0;

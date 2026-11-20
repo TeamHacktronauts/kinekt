@@ -4,6 +4,7 @@ import 'exercise_detector.dart';
 
 class JumpingJacksDetector extends ExerciseDetector {
   bool _isOpen = false;
+  final AdaptiveAngleFilter _angleFilter = AdaptiveAngleFilter();
 
   JumpingJacksDetector() : super(ExerciseType.jumpingJacks);
 
@@ -45,7 +46,8 @@ class JumpingJacksDetector extends ExerciseDetector {
     // Arm elevation angles: hip-shoulder-wrist
     final leftArmAngle = VectorMath.calculateAngle(lHip, lShoulder, lWrist);
     final rightArmAngle = VectorMath.calculateAngle(rHip, rShoulder, rWrist);
-    final avgArmAngle = (leftArmAngle + rightArmAngle) / 2.0;
+    final rawAvgArmAngle = (leftArmAngle + rightArmAngle) / 2.0;
+    final avgArmAngle = _angleFilter.filter(rawAvgArmAngle, timestampSeconds);
 
     // Ankle spread vs shoulder width ratio
     final shoulderDist = VectorMath.distance(lShoulder, rShoulder);
@@ -91,5 +93,6 @@ class JumpingJacksDetector extends ExerciseDetector {
   void reset() {
     super.reset();
     _isOpen = false;
+    _angleFilter.reset();
   }
 }
