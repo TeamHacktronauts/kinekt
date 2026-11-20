@@ -459,9 +459,107 @@ class LeapSvgVectors {
 </svg>
 ''';
 
+  /// Bodyweight Squat at 90° Depth (Reference HTML Hero)
+  static const String bodyweightSquatSvg = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="280" height="210">
+  <defs>
+    <linearGradient id="squatBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+  </defs>
+  <!-- Minimal studio floor shadow -->
+  <ellipse cx="160" cy="215" rx="70" ry="12" fill="#CBD5E1" opacity="0.6"/>
+  <!-- Shoes planted firmly on floor -->
+  <ellipse cx="115" cy="210" rx="14" ry="7" fill="#334155"/>
+  <ellipse cx="205" cy="210" rx="14" ry="7" fill="#334155"/>
+  <!-- Lower legs / shins vertical / slight forward angle -->
+  <line x1="115" y1="210" x2="115" y2="155" stroke="#EDB093" stroke-width="16" stroke-linecap="round"/>
+  <line x1="205" y1="210" x2="205" y2="155" stroke="#EDB093" stroke-width="16" stroke-linecap="round"/>
+  <!-- Thighs horizontal at 90-degree parallel squat depth -->
+  <line x1="115" y1="155" x2="155" y2="155" stroke="#0056F6" stroke-width="22" stroke-linecap="round"/>
+  <line x1="205" y1="155" x2="165" y2="155" stroke="#0056F6" stroke-width="22" stroke-linecap="round"/>
+  <!-- Dark athletic compression shorts -->
+  <path d="M140 142 L180 142 L172 170 L148 170 Z" fill="#1E293B"/>
+  <!-- Torso at 45-degree upright hinge in cobalt athletic top -->
+  <path d="M150 145 L170 145 L180 85 L140 85 Z" fill="#0056F6"/>
+  <!-- Arms extended forward for counter-balance -->
+  <line x1="145" y1="92" x2="90" y2="92" stroke="#EDB093" stroke-width="11" stroke-linecap="round"/>
+  <line x1="175" y1="92" x2="230" y2="92" stroke="#EDB093" stroke-width="11" stroke-linecap="round"/>
+  <!-- Neck and head looking straight ahead with proud chest -->
+  <rect x="154" y="70" width="12" height="15" fill="#EDB093" rx="4"/>
+  <circle cx="160" cy="55" r="16" fill="#F0B8A0"/>
+  <!-- Athletic hair -->
+  <path d="M146 52 C146 36, 174 36, 174 52 C170 42, 150 42, 146 52 Z" fill="#334155"/>
+  <!-- Biomechanical angle guide arcs (90-deg knee flexion hint) -->
+  <path d="M 115 175 A 20 20 0 0 1 135 155" fill="none" stroke="#00E5FF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="115" cy="155" r="4" fill="#00E5FF"/>
+  <circle cx="205" cy="155" r="4" fill="#00E5FF"/>
+</svg>
+''';
+
   // -------------------------------------------------------------
-  // 5. ANATOMICAL MUSCLE DIAGRAMS (Screenshot 5)
+  // 5. ANATOMICAL MUSCLE DIAGRAMS (Screenshot 5 & Reference HTML)
   // -------------------------------------------------------------
+
+  /// Anatomical Vector Body Heatmap - Anterior / Front View (Reference HTML)
+  static const String squatAnteriorHeatmapSvg = '''
+<svg viewBox="0 0 120 260" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <!-- Neutral Body Baseline (Grey) -->
+  <ellipse cx="60" cy="20" rx="11" ry="14" fill="#D9DADF"/>
+  <rect x="56" y="34" width="8" height="8" rx="2" fill="#D9DADF"/>
+  <!-- Torso & Chest Neutral -->
+  <path d="M42 42 C45 42, 75 42, 78 42 L84 80 L76 115 L44 115 L36 80 Z" fill="#E2E2E7"/>
+  <path d="M46 44 L74 44 L70 66 L50 66 Z" fill="#D9DADF"/>
+  <!-- Arms Neutral -->
+  <path d="M36 44 L26 78 L20 120 L27 122 L34 84 L40 50 Z" fill="#D9DADF"/>
+  <path d="M84 44 L94 78 L100 120 L93 122 L86 84 L80 50 Z" fill="#D9DADF"/>
+  <!-- Pelvis -->
+  <path d="M44 115 L76 115 L80 134 L40 134 Z" fill="#D9DADF"/>
+  <!-- TARGETED MUSCLE: Quadriceps (Highlighted Cobalt #0056F6) -->
+  <path d="M40 136 C42 136, 56 138, 57 155 C58 172, 55 195, 52 198 C48 198, 42 185, 38 165 C36 148, 38 138, 40 136 Z" fill="#0056F6"/>
+  <path d="M80 136 C78 136, 64 138, 63 155 C62 172, 65 195, 68 198 C72 198, 78 185, 82 165 C84 148, 82 138, 80 136 Z" fill="#0056F6"/>
+  <!-- Knees -->
+  <circle cx="50" cy="203" r="5" fill="#D9DADF"/>
+  <circle cx="70" cy="203" r="5" fill="#D9DADF"/>
+  <!-- Secondary Target: Shin / Calves Front (Tinted #B6C4FF) -->
+  <path d="M46 210 L54 210 L52 245 L46 245 Z" fill="#B6C4FF"/>
+  <path d="M66 210 L74 210 L74 245 L68 245 Z" fill="#B6C4FF"/>
+  <!-- Feet -->
+  <ellipse cx="49" cy="252" rx="7" ry="4" fill="#D9DADF"/>
+  <ellipse cx="71" cy="252" rx="7" ry="4" fill="#D9DADF"/>
+</svg>
+''';
+
+  /// Anatomical Vector Body Heatmap - Posterior / Back View (Reference HTML)
+  static const String squatPosteriorHeatmapSvg = '''
+<svg viewBox="0 0 120 260" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <!-- Head & Neck Rear -->
+  <ellipse cx="60" cy="20" rx="11" ry="14" fill="#D9DADF"/>
+  <rect x="56" y="34" width="8" height="8" rx="2" fill="#D9DADF"/>
+  <!-- Upper Back / Traps / Lats Neutral -->
+  <path d="M42 42 C45 42, 75 42, 78 42 L84 80 L76 115 L44 115 L36 80 Z" fill="#E2E2E7"/>
+  <path d="M48 46 L72 46 L76 74 L44 74 Z" fill="#D9DADF"/>
+  <!-- Arms Neutral Rear -->
+  <path d="M36 44 L26 78 L20 120 L27 122 L34 84 L40 50 Z" fill="#D9DADF"/>
+  <path d="M84 44 L94 78 L100 120 L93 122 L86 84 L80 50 Z" fill="#D9DADF"/>
+  <!-- TARGETED MUSCLE: Gluteus Maximus (Highlighted Cobalt #0056F6) -->
+  <path d="M42 116 C50 114, 58 116, 59 135 C59 146, 52 153, 42 153 C38 144, 38 126, 42 116 Z" fill="#0056F6"/>
+  <path d="M78 116 C70 114, 62 116, 61 135 C61 146, 68 153, 78 153 C82 144, 82 126, 78 116 Z" fill="#0056F6"/>
+  <!-- Secondary Target: Hamstrings (Tinted #B6C4FF) -->
+  <path d="M41 156 L57 156 L53 196 L43 196 Z" fill="#B6C4FF"/>
+  <path d="M79 156 L63 156 L67 196 L77 196 Z" fill="#B6C4FF"/>
+  <!-- Knee back -->
+  <rect x="44" y="199" width="10" height="6" rx="2" fill="#D9DADF"/>
+  <rect x="66" y="199" width="10" height="6" rx="2" fill="#D9DADF"/>
+  <!-- Secondary Target: Calves Posterior (#B6C4FF) -->
+  <path d="M44 207 C48 207, 54 212, 53 232 C52 245, 48 246, 46 246 C44 235, 43 216, 44 207 Z" fill="#B6C4FF"/>
+  <path d="M76 207 C72 207, 66 212, 67 232 C68 245, 72 246, 74 246 C76 235, 77 216, 76 207 Z" fill="#B6C4FF"/>
+  <!-- Heels -->
+  <ellipse cx="49" cy="252" rx="6" ry="4" fill="#D9DADF"/>
+  <ellipse cx="71" cy="252" rx="6" ry="4" fill="#D9DADF"/>
+</svg>
+''';
 
   /// Anatomical Muscle Diagram (Front & Back Views with Royal Blue highlights)
   static const String anatomicalMuscleMapSvg = '''

@@ -4,7 +4,7 @@ import '../core/theme/leap_svg_vectors.dart';
 import '../models/exercise_data.dart';
 import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
-import '../widgets/exercise_anatomy_modal.dart';
+import 'exercise_detail_screen.dart';
 import 'workout_player_screen.dart';
 
 /// Clean, finished Routine Detail & Breakdown Screen
@@ -36,10 +36,14 @@ class WorkoutDetailScreen extends StatelessWidget {
   }
 
   void _showExerciseInfo(BuildContext context, ExerciseItem exercise, int index) {
-    ExerciseAnatomyModal.show(
-      context,
-      exercise: exercise,
-      stepCount: '${index + 1}/${routine.exerciseCount}',
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ExerciseDetailScreen(
+          exercise: exercise,
+          userConsent: userConsent,
+          consentService: consentService,
+        ),
+      ),
     );
   }
 
@@ -47,6 +51,7 @@ class WorkoutDetailScreen extends StatelessWidget {
     final lower = ex.name.toLowerCase();
     if (lower.contains('jack')) return LeapSvgVectors.jumpingJacksJumpingSvg;
     if (lower.contains('crunch') || lower.contains('sit up')) return LeapSvgVectors.abdominalCrunchesSvg;
+    if (lower.contains('squat')) return LeapSvgVectors.bodyweightSquatSvg;
     if (lower.contains('push')) return LeapSvgVectors.wallPushUpsSvg;
     if (lower.contains('punch')) return LeapSvgVectors.punchesSvg;
     if (lower.contains('arm') || lower.contains('raise')) return LeapSvgVectors.sideArmRaiseSvg;

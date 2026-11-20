@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/kinekt_theme.dart';
 import '../core/theme/leap_svg_vectors.dart';
 import '../models/exercise_data.dart';
+import '../screens/exercise_detail_screen.dart';
 
 /// Exact replica of Screenshot 5: Exercise Instructions, Focus Area,
 /// Anatomical Front & Back Muscle Highlight Map, and Common Mistakes.
@@ -221,13 +222,73 @@ class ExerciseAnatomyModal extends StatelessWidget {
                 Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: LeapSvgVectors.getSvg(
-                      LeapSvgVectors.anatomicalMuscleMapSvg,
-                      width: 290,
-                      height: 300,
-                    ),
+                    child: exercise != null && (exercise!.id == 'A04' || exercise!.name.toLowerCase().contains('squat'))
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Column(
+                                children: [
+                                  const Text('ANTERIOR', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF6B7280))),
+                                  const SizedBox(height: 4),
+                                  LeapSvgVectors.getSvg(LeapSvgVectors.squatAnteriorHeatmapSvg, width: 135, height: 260),
+                                ],
+                              ),
+                              const SizedBox(width: 14),
+                              Column(
+                                children: [
+                                  const Text('POSTERIOR', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF6B7280))),
+                                  const SizedBox(height: 4),
+                                  LeapSvgVectors.getSvg(LeapSvgVectors.squatPosteriorHeatmapSvg, width: 135, height: 260),
+                                ],
+                              ),
+                            ],
+                          )
+                        : LeapSvgVectors.getSvg(
+                            LeapSvgVectors.anatomicalMuscleMapSvg,
+                            width: 290,
+                            height: 300,
+                          ),
                   ),
                 ),
+                const SizedBox(height: 12),
+
+                // Button to open full ExerciseDetailScreen
+                if (exercise != null)
+                  InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ExerciseDetailScreen(exercise: exercise!),
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFDCE1FF)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.view_in_ar_rounded, size: 18, color: KinektTheme.leapBlue),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Open Full BlazePose AI & Technique Guide',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: KinektTheme.leapBlue,
+                              ),
+                            ),
+                          ),
+                          Icon(Icons.arrow_forward_ios_rounded, size: 12, color: KinektTheme.leapBlue),
+                        ],
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 20),
 
                 // COMMON MISTAKES

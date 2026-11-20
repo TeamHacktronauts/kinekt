@@ -54,6 +54,14 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
   // PiP Guide Visibility
   bool _showPipGuide = true;
 
+  // HUD & Telemetry Toggles
+  bool _showTelemetryCard = false;
+  bool _angleGuides = true;
+  bool _mirrorMode = false;
+  bool _soundMuted = false;
+  int _elapsedSeconds = 0;
+  Timer? _sessionTimer;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +70,11 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
       exerciseItem: widget.exerciseItem,
       preferredLanguage: widget.userConsent.preferredLanguage,
     );
+
+    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _elapsedSeconds++);
+    });
 
     _initWorkflow();
   }
@@ -169,6 +182,7 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
 
   @override
   void dispose() {
+    _sessionTimer?.cancel();
     _countdownTimer?.cancel();
     _restTimer?.cancel();
     _visionEngine.dispose();
@@ -190,7 +204,15 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
             builder: (context, isCameraReady, _) {
               final controller = _visionEngine.cameraController;
               if (isCameraReady && controller != null && controller.value.isInitialized) {
-                return CameraPreview(controller);
+                Widget preview = CameraPreview(controller);
+                if (_mirrorMode) {
+                  preview = Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.rotationY(3.1415926535),
+                    child: preview,
+                  );
+                }
+                return preview;
               }
               return Container(
                 color: const Color(0xFF0C0E14),
@@ -232,6 +254,150 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
             SafeArea(
               child: Column(
                 children: [
+                  // 1. Top Session & Vision Status Bar (Reference HTML)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                    child: Column(
+                      children: [
+                        // Row 1: Exercise Info & Action Icons
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0056F6),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    exItem.id,
+                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          exItem.name,
+                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(Icons.bolt_rounded, size: 14, color: Color(0xFF0056F6)),
+                                      ],
+                                    ),
+                                    const Text('Set 2 of 3 • 15 Reps', style: TextStyle(fontSize: 10, color: Colors.white60)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                InkWell(
+                                  onTap: () {
+                                    setState(() => _soundMuted = !_soundMuted);
+                                    if (_soundMuted) {
+                                      _visionEngine.ttsService.stop();
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.15),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(_soundMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 16, color: Colors.white),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: () => setState(() => _mirrorMode = !_mirrorMode),
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.15),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.flip_camera_ios_rounded, size: 16, color: Colors.white),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: _startRest,
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFFFDAD9),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.pause_rounded, size: 16, color: Color(0xFFB9082C)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        // Row 2: Vision Model Telemetry Pill
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF00E5FF),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text('BlazePose 33-Landmark Active', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white12,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text('60 FPS', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.white70)),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${(_elapsedSeconds ~/ 60).toString().padLeft(2, '0')}:${(_elapsedSeconds % 60).toString().padLeft(2, '0')}',
+                                    style: const TextStyle(fontSize: 10, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: Color(0xFF00E5FF)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // 2. Multi-segment angle & progress HUD
                   ValueListenableBuilder<ExerciseState>(
                     valueListenable: _visionEngine.exerciseStateNotifier,
                     builder: (context, state, _) {
@@ -266,7 +432,235 @@ class _LiveHudScreenState extends State<LiveHudScreen> {
                     },
                   ),
 
+                  // 3. Viewport Callouts (Knee Flexion & Hip Hinge Guides)
+                  if (_angleGuides)
+                    ValueListenableBuilder<ExerciseState>(
+                      valueListenable: _visionEngine.exerciseStateNotifier,
+                      builder: (context, state, _) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.75),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: const Color(0xFF00E5FF), width: 1),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Knee Flexion', style: TextStyle(fontSize: 9, color: Color(0xFF00E5FF), fontWeight: FontWeight.w800)),
+                                    Text('${state.currentAngle.toInt()}° / ${exItem.maxTriggerAngle.toInt()}°', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
+                                    const Text('Optimal Target', style: TextStyle(fontSize: 8, color: Colors.white60)),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.75),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: Colors.white24, width: 1),
+                                ),
+                                child: const Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text('Hip Hinge', style: TextStyle(fontSize: 9, color: Color(0xFFDCE1FF), fontWeight: FontWeight.w800)),
+                                    Text('48°', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
+                                    Text('Neutral Spine', style: TextStyle(fontSize: 8, color: Colors.white60)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+
                   const Spacer(),
+
+                  // 4. Floating Audio Coaching Transcript Pill
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.graphic_eq_rounded, size: 16, color: Color(0xFF00E5FF)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _soundMuted
+                                  ? 'Voice AI muted'
+                                  : 'Drive through your heels, knees tracking toes perfectly.',
+                              style: const TextStyle(fontSize: 11, color: Colors.white, fontStyle: FontStyle.italic),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text('Voice AI', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF00E5FF))),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // 5. Expandable Telemetry Dashboard Bento Card
+                  if (_showTelemetryCard)
+                    ValueListenableBuilder<ExerciseState>(
+                      valueListenable: _visionEngine.exerciseStateNotifier,
+                      builder: (context, state, _) {
+                        return Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: const [
+                              BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 4)),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF3F3F9),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.speed_rounded, size: 16, color: Color(0xFF0056F6)),
+                                          const SizedBox(width: 6),
+                                          const Text('Tempo: ', style: TextStyle(fontSize: 11, color: Color(0xFF737687))),
+                                          const Text('2.1s', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF1A1C20))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF3F3F9),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF0056F6)),
+                                          const SizedBox(width: 6),
+                                          const Text('Accuracy: ', style: TextStyle(fontSize: 11, color: Color(0xFF737687))),
+                                          const Text('96%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF0056F6))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF3F3F9),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        children: const [
+                                          Icon(Icons.favorite_rounded, size: 16, color: Color(0xFFB9082C)),
+                                          SizedBox(width: 6),
+                                          Text('138 BPM', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF1A1C20))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF3F3F9),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.local_fire_department_rounded, size: 16, color: Color(0xFF6F4500)),
+                                          const SizedBox(width: 6),
+                                          Text('${(state.repCount * 2.8).toInt() + 12} kcal', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF1A1C20))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+
+                  // 6. Utility Ribbon (Angle Guides, Mirror Mode, Telemetry)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        InkWell(
+                          onTap: () => setState(() => _angleGuides = !_angleGuides),
+                          child: Row(
+                            children: [
+                              Icon(Icons.straighten_rounded, size: 14, color: _angleGuides ? const Color(0xFF00E5FF) : Colors.white60),
+                              const SizedBox(width: 4),
+                              Text('Guides', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _angleGuides ? const Color(0xFF00E5FF) : Colors.white60)),
+                            ],
+                          ),
+                        ),
+                        Container(width: 1, height: 14, color: Colors.white24),
+                        InkWell(
+                          onTap: () => setState(() => _mirrorMode = !_mirrorMode),
+                          child: Row(
+                            children: [
+                              Icon(Icons.videocam_rounded, size: 14, color: _mirrorMode ? const Color(0xFF00E5FF) : Colors.white60),
+                              const SizedBox(width: 4),
+                              Text('Mirror', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _mirrorMode ? const Color(0xFF00E5FF) : Colors.white60)),
+                            ],
+                          ),
+                        ),
+                        Container(width: 1, height: 14, color: Colors.white24),
+                        InkWell(
+                          onTap: () => setState(() => _showTelemetryCard = !_showTelemetryCard),
+                          child: Row(
+                            children: [
+                              Icon(Icons.analytics_rounded, size: 14, color: _showTelemetryCard ? const Color(0xFF00E5FF) : Colors.white60),
+                              const SizedBox(width: 4),
+                              Text('Telemetry', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _showTelemetryCard ? const Color(0xFF00E5FF) : Colors.white60)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // 7. Bottom Action Buttons (Sim/Live Toggle & Finish Set)
 
                   // Bottom Action Buttons
                   Padding(

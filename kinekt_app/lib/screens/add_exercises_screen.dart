@@ -5,8 +5,8 @@ import '../models/exercise_data.dart';
 import '../models/session_telemetry.dart';
 import '../services/consent_service.dart';
 import '../services/fitness_data_service.dart';
+import 'exercise_detail_screen.dart';
 import 'workout_player_screen.dart';
-import '../widgets/exercise_anatomy_modal.dart';
 
 /// Fully-Engineered Exercise Selection & Custom Routine Builder
 /// Grounded in all 50 real exercises from ExerciseCatalog:
@@ -99,6 +99,7 @@ class _AddExercisesScreenState extends State<AddExercisesScreen> {
     final lower = ex.name.toLowerCase();
     if (lower.contains('jack')) return LeapSvgVectors.jumpingJacksJumpingSvg;
     if (lower.contains('crunch') || lower.contains('sit up')) return LeapSvgVectors.abdominalCrunchesSvg;
+    if (lower.contains('squat')) return LeapSvgVectors.bodyweightSquatSvg;
     if (lower.contains('push')) return LeapSvgVectors.wallPushUpsSvg;
     if (lower.contains('punch')) return LeapSvgVectors.punchesSvg;
     if (lower.contains('arm') || lower.contains('raise')) return LeapSvgVectors.sideArmRaiseSvg;
@@ -397,10 +398,10 @@ class _AddExercisesScreenState extends State<AddExercisesScreen> {
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                             onPressed: () {
-                              ExerciseAnatomyModal.show(
-                                context,
-                                exercise: ex,
-                                stepCount: '${i + 1}/${filtered.length}',
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ExerciseDetailScreen(exercise: ex),
+                                ),
                               );
                             },
                           ),

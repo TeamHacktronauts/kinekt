@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinekt_app/core/theme/kinekt_theme.dart';
 import 'package:kinekt_app/screens/training_tab.dart';
 import 'package:kinekt_app/screens/discover_tab.dart';
+import 'package:kinekt_app/screens/exercise_detail_screen.dart';
 import 'package:kinekt_app/screens/report_tab.dart';
 import 'package:kinekt_app/screens/settings_tab.dart';
 import 'package:kinekt_app/screens/custom_workout_screen.dart';
@@ -60,7 +61,7 @@ void main() {
     expect(find.text('ABS INTERMEDIATE'), findsOneWidget);
   });
 
-  testWidgets('DiscoverTab renders Only 4 Moves for Abs and Picks for you',
+  testWidgets('DiscoverTab renders Only 4 Moves for Abs, Picks for you, and Exercise Library with 50 moves',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -73,7 +74,68 @@ void main() {
     expect(find.text('DISCOVER'), findsOneWidget);
     expect(find.text('Only 4 Moves for Abs'), findsOneWidget);
     expect(find.text('Picks for you'), findsOneWidget);
-    expect(find.text('Stay active,\nstay in shape'), findsOneWidget);
+    expect(find.text('All (50)'), findsOneWidget);
+    expect(find.text('Aerobics (25)'), findsOneWidget);
+    expect(find.text('Yoga & Zen (25)'), findsOneWidget);
+    expect(find.text('Exercise Library'), findsOneWidget);
+    expect(find.text('Customize your routine'), findsOneWidget);
+  });
+
+  testWidgets('ExerciseDetailScreen renders exact Bodyweight Squat technique, BlazePose vision, and muscle heatmap',
+      (WidgetTester tester) async {
+    final squat = ExerciseCatalog.allExercises.firstWhere((e) => e.id == 'A04');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: KinektTheme.lightTheme,
+        home: ExerciseDetailScreen(exercise: squat),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify Header & Hero
+    expect(find.text('Bodyweight Squat'), findsOneWidget);
+    expect(find.text('BlazePose AI Calibrated'), findsOneWidget);
+
+    // Verify Metric Ribbon
+    expect(find.text('Target Volume'), findsOneWidget);
+    expect(find.text('Est. Time'), findsOneWidget);
+    expect(find.text('Burn'), findsOneWidget);
+
+    // Verify BlazePose Vision Card
+    expect(find.text('MediaPipe Vision'), findsOneWidget);
+    expect(find.text('90° Target'), findsOneWidget);
+    expect(find.text('45° Plane'), findsOneWidget);
+
+    // Verify Muscle Heatmap Section
+    expect(find.text('FOCUS AREA'), findsOneWidget);
+    expect(find.text('Kinetic Heatmap'), findsOneWidget);
+    expect(find.text('Anterior (Front)'), findsOneWidget);
+    expect(find.text('Posterior (Back)'), findsOneWidget);
+
+    // Verify 4-phase execution steps
+    expect(find.text('Execution Steps'), findsOneWidget);
+    expect(find.text('Setup & Stance'), findsOneWidget);
+    expect(find.text('The Controlled Descent'), findsOneWidget);
+    expect(find.text('The Bottom Depth'), findsOneWidget);
+    expect(find.text('The Powerful Ascent'), findsOneWidget);
+
+    // Verify Biomechanics Cue Card
+    expect(find.text('Biomechanics Cue Card'), findsOneWidget);
+    expect(find.text('Neutral Spine'), findsOneWidget);
+    expect(find.text('Knees Track Toes'), findsOneWidget);
+    expect(find.text('Midfoot Balance'), findsOneWidget);
+    expect(find.text('Proud Open Chest'), findsOneWidget);
+
+    // Verify Common Mistakes
+    expect(find.text('COMMON MISTAKES'), findsOneWidget);
+    expect(find.text('Knees Caving Inward (Valgus)'), findsOneWidget);
+    expect(find.text('Heels Lifting Off Floor'), findsOneWidget);
+    expect(find.text('Excessive Lumbar Forward Lean'), findsOneWidget);
+
+    // Verify Safety Notice & Floating CTA
+    expect(find.text('Safety & Contraindications'), findsOneWidget);
+    expect(find.text('START AI BODYWEIGHT SQUAT SESSION'), findsOneWidget);
   });
 
   testWidgets('ReportTab renders 3 stats, history week strip, weight chart, and milestone (no ads)',

@@ -1425,51 +1425,38 @@ class _TrainingTabState extends State<TrainingTab> {
   }
 
   // ---------------------------------------------------------------------------
-  // 11. FULL EXERCISE LIBRARY (CLEAN PRODUCT ARCHITECTURE)
+  // 11. EXPLORE MORE WORKOUTS BANNER (MATCHES SCREENSHOT 10)
   // ---------------------------------------------------------------------------
   Widget _buildExploreMoreBanner() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF162544)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: KinektTheme.leapBlueLight.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(Icons.fitness_center_rounded,
-                color: KinektTheme.leapBlue, size: 24),
-          ),
-          const SizedBox(width: 14),
           const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Full Exercise Library',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: KinektTheme.textBlack,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Browse all 50 AI-calibrated exercises',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
+            child: Text(
+              'Explore more\nworkouts',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+                height: 1.2,
+                letterSpacing: 0.3,
+              ),
             ),
           ),
           ElevatedButton(
@@ -1481,17 +1468,17 @@ class _TrainingTabState extends State<TrainingTab> {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: KinektTheme.leapBlue,
-              foregroundColor: Colors.white,
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF0F172A),
               elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(24),
               ),
             ),
             child: const Text(
-              'Explore',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+              'Go',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
             ),
           ),
         ],
